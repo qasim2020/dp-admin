@@ -56,6 +56,8 @@
                       data-date="{{datetimeLocal this.parsedEventDate}}"
                       data-end-date="{{datetimeLocal this.parsedEndDate}}"
                       data-location="{{this.location}}"
+                      data-phone="{{this.phone}}"
+                      data-email="{{this.email}}"
                       data-cover="{{this.coverImageUrl}}"
                       data-tags="{{this.tags}}"
                       data-featured="{{this.isFeatured}}"
@@ -111,6 +113,8 @@
                       data-date="{{datetimeLocal this.parsedEventDate}}"
                       data-end-date="{{datetimeLocal this.parsedEndDate}}"
                       data-location="{{this.location}}"
+                      data-phone="{{this.phone}}"
+                      data-email="{{this.email}}"
                       data-cover="{{this.coverImageUrl}}"
                       data-tags="{{this.tags}}"
                       data-featured="{{this.isFeatured}}"
@@ -146,6 +150,10 @@
           <div class="col-md-6 mb-3"><label class="form-label">End Date</label><input id="eventEndDate" type="datetime-local" class="form-control"></div>
         </div>
         <div class="mb-3"><label class="form-label">Location</label><input id="eventLocation" class="form-control"></div>
+        <div class="row">
+          <div class="col-md-6 mb-3"><label class="form-label">Contact Phone</label><input id="eventPhone" class="form-control"></div>
+          <div class="col-md-6 mb-3"><label class="form-label">Contact Email</label><input id="eventEmail" type="email" class="form-control"></div>
+        </div>
         <div class="mb-3">
           <label class="form-label">Cover Image</label>
           <div id="eventImageBox" class="border rounded d-flex align-items-center justify-content-center" style="height: 170px; cursor: pointer; background: #f6f8fa;">
@@ -193,6 +201,8 @@
     document.getElementById('eventDate').value = '';
     document.getElementById('eventEndDate').value = '';
     document.getElementById('eventLocation').value = '';
+    document.getElementById('eventPhone').value = '';
+    document.getElementById('eventEmail').value = '';
     document.getElementById('eventCoverImage').value = '';
     eventImageUrl = null;
     document.getElementById('eventImageBox').innerHTML = '<span style="font-size: 2rem; color: #6c757d;">+</span>';
@@ -213,6 +223,8 @@
     document.getElementById('eventDate').value = eventData.eventDate || '';
     document.getElementById('eventEndDate').value = eventData.eventEndDate || '';
     document.getElementById('eventLocation').value = eventData.location || '';
+    document.getElementById('eventPhone').value = eventData.phone || '';
+    document.getElementById('eventEmail').value = eventData.email || '';
     document.getElementById('eventCoverImage').value = eventData.coverImageUrl || '';
     eventImageUrl = eventData.coverImageUrl || null;
     if (eventData.coverImageUrl) {
@@ -235,6 +247,8 @@
         eventDate: button.dataset.date,
         eventEndDate: button.dataset.endDate,
         location: button.dataset.location,
+        phone: button.dataset.phone,
+        email: button.dataset.email,
         coverImageUrl: button.dataset.cover,
         tags: rawTags ? rawTags.split(',').map((s) => s.trim()).filter(Boolean) : [],
         isFeatured: button.dataset.featured === 'true'
@@ -297,6 +311,8 @@
       eventDate: document.getElementById('eventDate').value,
       eventEndDate: document.getElementById('eventEndDate').value,
       location: document.getElementById('eventLocation').value,
+      phone: document.getElementById('eventPhone').value,
+      email: document.getElementById('eventEmail').value,
       coverImageUrl: document.getElementById('eventCoverImage').value,
       tags: document.getElementById('eventTags').value,
       isFeatured: String(document.getElementById('eventFeatured').checked)

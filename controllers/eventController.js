@@ -14,6 +14,8 @@ const normalizeEvent = (event) => {
     const banner = event.coverImageUrl || event.bannerImg || '';
     const detail = event.content || event.detail || '';
     const location = event.location || event.place || '';
+    const phone = event.phone || event.contact || '';
+    const email = event.email || '';
     const parsedEventDate = toDate(event.eventDate || event.date);
     const parsedEndDate = toDate(event.eventEndDate || event.endDate);
     const isFeatured = typeof event.isFeatured === 'boolean' ? event.isFeatured : event.featured === 'true';
@@ -24,6 +26,8 @@ const normalizeEvent = (event) => {
         coverImageUrl: banner,
         content: detail,
         location,
+        phone,
+        email,
         parsedEventDate,
         parsedEndDate,
         isFeatured,
@@ -82,10 +86,10 @@ exports.getEvent = async (req, res) => {
 
 exports.createEvent = async (req, res) => {
     try {
-        const { title, excerpt, content, coverImageUrl, location, eventDate, eventEndDate, tags, isFeatured } = req.body;
+        const { title, excerpt, content, coverImageUrl, location, phone, email, eventDate, eventEndDate, tags, isFeatured } = req.body;
         const slug = slugify(title) + '-' + Date.now();
         const event = await Event.create({
-            title, slug, excerpt, content, coverImageUrl, location,
+            title, slug, excerpt, content, coverImageUrl, location, phone, email,
             eventDate: eventDate ? new Date(eventDate) : null,
             eventEndDate: eventEndDate ? new Date(eventEndDate) : null,
             tags: tags ? tags.split(',').map(t => t.trim()).filter(Boolean) : [],
@@ -100,9 +104,9 @@ exports.createEvent = async (req, res) => {
 
 exports.updateEvent = async (req, res) => {
     try {
-        const { title, excerpt, content, coverImageUrl, location, eventDate, eventEndDate, tags, isFeatured } = req.body;
+        const { title, excerpt, content, coverImageUrl, location, phone, email, eventDate, eventEndDate, tags, isFeatured } = req.body;
         const event = await Event.findByIdAndUpdate(req.params.id, {
-            title, excerpt, content, coverImageUrl, location,
+            title, excerpt, content, coverImageUrl, location, phone, email,
             eventDate: eventDate ? new Date(eventDate) : null,
             eventEndDate: eventEndDate ? new Date(eventEndDate) : null,
             tags: tags ? tags.split(',').map(t => t.trim()).filter(Boolean) : [],

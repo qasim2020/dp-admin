@@ -8,6 +8,8 @@ const EventSchema = new mongoose.Schema(
         content: { type: String },
         coverImageUrl: { type: String, trim: true },
         location: { type: String, trim: true },
+        phone: { type: String, trim: true },
+        email: { type: String, trim: true },
         eventDate: { type: Date },
         eventEndDate: { type: Date },
         tags: { type: [String], default: [] },

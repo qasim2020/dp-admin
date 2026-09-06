@@ -45,6 +45,14 @@
               <span class="text-end fw-medium">{{#if event.location}}{{event.location}}{{else}}-{{/if}}</span>
             </div>
             <div class="list-group-item px-0 d-flex justify-content-between align-items-start">
+              <span class="text-secondary">Contact</span>
+              <span class="text-end fw-medium">{{#if event.phone}}{{event.phone}}{{else}}-{{/if}}</span>
+            </div>
+            <div class="list-group-item px-0 d-flex justify-content-between align-items-start">
+              <span class="text-secondary">Email</span>
+              <span class="text-end fw-medium">{{#if event.email}}{{event.email}}{{else}}-{{/if}}</span>
+            </div>
+            <div class="list-group-item px-0 d-flex justify-content-between align-items-start">
               <span class="text-secondary">Date</span>
               <span class="text-end fw-medium">{{#if event.parsedEventDate}}{{formatDate event.parsedEventDate}}{{else}}-{{/if}}</span>
             </div>
@@ -83,6 +91,10 @@
           <div class="col-md-6 mb-3"><label class="form-label">End Date</label><input id="detailEventEndDate" type="datetime-local" class="form-control"></div>
         </div>
         <div class="mb-3"><label class="form-label">Location</label><input id="detailEventLocation" class="form-control" value="{{event.location}}"></div>
+        <div class="row">
+          <div class="col-md-6 mb-3"><label class="form-label">Contact Phone</label><input id="detailEventPhone" class="form-control" value="{{event.phone}}"></div>
+          <div class="col-md-6 mb-3"><label class="form-label">Contact Email</label><input id="detailEventEmail" type="email" class="form-control" value="{{event.email}}"></div>
+        </div>
         <div class="mb-3">
           <label class="form-label">Cover Image</label>
           <div id="detailEventImageBox" class="border rounded d-flex align-items-center justify-content-center" style="height: 170px; cursor: pointer; background: #f6f8fa;">
@@ -179,6 +191,8 @@
       eventDate: document.getElementById('detailEventDate').value,
       eventEndDate: document.getElementById('detailEventEndDate').value,
       location: document.getElementById('detailEventLocation').value,
+      phone: document.getElementById('detailEventPhone').value,
+      email: document.getElementById('detailEventEmail').value,
       coverImageUrl: document.getElementById('detailEventCoverImage').value,
       tags: document.getElementById('detailEventTags').value,
       isFeatured: String(document.getElementById('detailEventFeatured').checked)

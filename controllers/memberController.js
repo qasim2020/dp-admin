@@ -11,6 +11,7 @@ const {
     hashToken,
     tokenExpiry,
 } = require('../services/memberAuthService');
+const { normalizePhone, formatPhone, PHONE_ERROR } = require('../services/phoneService');
 
 function statusBadge(status) {
     if (status === 'active') return 'bg-green-lt text-green';
@@ -132,6 +133,7 @@ exports.getMembers = async (req, res) => {
         const members = await Member.find().sort({ createdAt: -1 }).lean();
         const rows = members.map((member) => ({
             ...member,
+            phoneDisplay: formatPhone(member.phone),
             statusBadge: statusBadge(member.status),
         }));
 
@@ -157,10 +159,18 @@ exports.createMember = async (req, res) => {
             return res.status(400).json({ error: 'Name and email are required' });
         }
 
+        // Optional here: the member is asked for it when completing registration.
+        const phoneInput = String(req.body.phone || '').trim();
+        const phone = normalizePhone(phoneInput);
+        if (phoneInput && !phone) {
+            return res.status(400).json({ error: PHONE_ERROR });
+        }
+
         const verifyTokenRaw = createToken(32);
         const member = await Member.create({
             name,
             email,
+            phone,
             status: 'invited',
             emailVerified: false,
             verificationToken: hashToken(verifyTokenRaw),
@@ -200,6 +210,13 @@ exports.updateMember = async (req, res) => {
         const updates = {};
         if (typeof req.body.name === 'string') {
             updates.name = req.body.name.trim();
+        }
+        if (typeof req.body.phone === 'string') {
+            const phoneInput = req.body.phone.trim();
+            updates.phone = normalizePhone(phoneInput);
+            if (phoneInput && !updates.phone) {
+                return res.status(400).json({ error: PHONE_ERROR });
+            }
         }
         if (typeof req.body.status === 'string') {
             updates.status = req.body.status;

@@ -24,6 +24,7 @@
             <tr>
               <th>Name</th>
               <th>Email</th>
+              <th>Phone</th>
               <th>Status</th>
               <th>Email Verified</th>
               <th class="w-1"></th>
@@ -35,13 +36,15 @@
                 <tr data-member-id="{{this._id}}">
                   <td>{{this.name}}</td>
                   <td class="text-muted">{{this.email}}</td>
+                  <td class="text-nowrap">{{#if this.phone}}<a href="tel:{{this.phone}}" class="text-reset">{{this.phoneDisplay}}</a>{{else}}<span class="text-muted">-</span>{{/if}}</td>
                   <td><span class="badge {{this.statusBadge}}">{{this.status}}</span></td>
                   <td>{{#if this.emailVerified}}Yes{{else}}No{{/if}}</td>
                   <td>
-                    <div class="btn-list">
+                    <div class="btn-list flex-nowrap">
                       <button class="btn btn-sm btn-outline-secondary edit-member"
                         data-id="{{this._id}}"
                         data-name="{{this.name}}"
+                        data-phone="{{this.phoneDisplay}}"
                         data-status="{{this.status}}"
                         data-bs-toggle="modal"
                         data-bs-target="#memberEditModal">Edit</button>
@@ -52,7 +55,7 @@
                 </tr>
               {{/each}}
             {{else}}
-              <tr><td colspan="5" class="text-center text-muted">No members found.</td></tr>
+              <tr><td colspan="6" class="text-center text-muted">No members found.</td></tr>
             {{/if}}
           </tbody>
         </table>
@@ -71,6 +74,7 @@
       <div class="modal-body">
         <div class="mb-3"><label class="form-label">Name</label><input id="newMemberName" class="form-control"></div>
         <div class="mb-3"><label class="form-label">Email</label><input id="newMemberEmail" type="email" class="form-control"></div>
+        <div class="mb-3"><label class="form-label" for="newMemberPhone">Phone number</label><input id="newMemberPhone" type="tel" class="form-control" placeholder="070 123 45 67"><small class="form-hint">Optional. The member confirms it when they register. Include the country code if it is not Swedish, e.g. +44.</small></div>
       </div>
       <div class="modal-footer">
         <button class="btn btn-link link-secondary" data-bs-dismiss="modal">Cancel</button>
@@ -90,6 +94,7 @@
       <div class="modal-body">
         <input id="editMemberId" type="hidden">
         <div class="mb-3"><label class="form-label">Name</label><input id="editMemberName" class="form-control"></div>
+        <div class="mb-3"><label class="form-label" for="editMemberPhone">Phone number</label><input id="editMemberPhone" type="tel" class="form-control" placeholder="070 123 45 67"><small class="form-hint">Include the country code if it is not Swedish, e.g. +44.</small></div>
         <div class="mb-3">
           <label class="form-label">Status</label>
           <select id="editMemberStatus" class="form-select">
@@ -113,6 +118,7 @@
     const payload = {
       name: document.getElementById('newMemberName').value,
       email: document.getElementById('newMemberEmail').value,
+      phone: document.getElementById('newMemberPhone').value,
     };
 
     const res = await fetch('/members', {
@@ -140,6 +146,7 @@
     button.addEventListener('click', () => {
       document.getElementById('editMemberId').value = button.dataset.id;
       document.getElementById('editMemberName').value = button.dataset.name || '';
+      document.getElementById('editMemberPhone').value = button.dataset.phone || '';
       document.getElementById('editMemberStatus').value = button.dataset.status || 'pending';
     });
   });
@@ -148,6 +155,7 @@
     const id = document.getElementById('editMemberId').value;
     const payload = {
       name: document.getElementById('editMemberName').value,
+      phone: document.getElementById('editMemberPhone').value,
       status: document.getElementById('editMemberStatus').value,
     };
 

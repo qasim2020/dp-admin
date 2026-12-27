@@ -419,6 +419,15 @@
             </li>
 
             <li class="nav-item">
+              <a class="nav-link {{#if (eq 'notices' activeMenu)}} bg-azure-lt {{/if}}" href="/notices">
+                <span class="nav-link-icon d-lg-inline-block">
+                  <i class="ti ti-speakerphone icon"></i>
+                </span>
+                <span class="nav-link-title">Notices</span>
+              </a>
+            </li>
+
+            <li class="nav-item">
               <a class="nav-link {{#if (eq 'comments' activeMenu)}} bg-azure-lt {{/if}}" href="/comments">
                 <span class="nav-link-icon d-lg-inline-block">
                   <span class="ticket-icon-wrapper">
@@ -606,6 +615,15 @@
                     <path d="M12 6l0 13" />
                     <path d="M21 6l0 13" />
                   </svg>
+                </span>
+              </a>
+            </li>
+
+            <li class="nav-item">
+              <a class="nav-link {{#if (eq 'notices' activeMenu)}} bg-azure-lt {{/if}}" href="/notices"
+                data-bs-toggle="tooltip" data-bs-title="Notices">
+                <span class="nav-link-icon d-md-none d-lg-inline-block">
+                  <i class="ti ti-speakerphone icon"></i>
                 </span>
               </a>
             </li>

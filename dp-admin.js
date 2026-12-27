@@ -25,6 +25,7 @@ const teamRoutes = require("./routes/teamRoutes")
 const webinarRoutes = require("./routes/webinarRoutes")
 const memberRoutes = require("./routes/memberRoutes")
 const commentRoutes = require("./routes/commentRoutes")
+const noticeRoutes = require("./routes/noticeRoutes")
 const giftPromotionRoutes = require("./routes/giftPromotionRoutes")
 
 dotenv.config({ path: path.join(__dirname, '.env') })
@@ -126,6 +127,7 @@ app.use(webinarRoutes);
 app.use(memberRoutes);
 app.use(giftPromotionRoutes);
 app.use(commentRoutes);
+app.use(noticeRoutes);
 
 app.listen(process.env.PORT, () => {
   console.log(`Server is running on http://localhost:${process.env.PORT}`)

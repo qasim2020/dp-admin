@@ -1,0 +1,159 @@
+<div class="page-header d-print-none">
+  <div class="container-xl">
+    <div class="row g-2 align-items-center">
+      <div class="col">
+        <div class="page-pretitle">Website</div>
+        <h2 class="page-title">Notices</h2>
+        <div class="text-muted mt-1">Short messages in the “Our updates” banner at the top of the homepage. Upcoming featured events are added after them automatically.</div>
+      </div>
+      <div class="col-auto ms-auto d-print-none">
+        <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#noticeModal" onclick="openNotice()">
+          <i class="ti ti-plus icon"></i>
+          Add notice
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="page-body">
+  <div class="container-xl">
+    <div class="card">
+      {{#if notices.length}}
+      <div class="list-group list-group-flush">
+        {{#each notices}}
+        <div class="list-group-item" data-notice='{{json this}}'>
+          <div class="row g-3 align-items-center">
+            <div class="col-12 col-md">
+              <div class="text-break"><strong>{{this.text}}</strong></div>
+              <div class="text-muted small mt-1">
+                <span class="badge {{#if (eq this.status.key 'showing')}}bg-green-lt{{else if (eq this.status.key 'scheduled')}}bg-azure-lt{{else}}bg-secondary-lt{{/if}} me-1">{{this.status.label}}</span>
+                {{this.days}}
+              </div>
+              {{#if this.link}}<div class="small mt-1 text-break"><a href="{{this.fullLink}}" target="_blank" rel="noopener">{{this.link}}</a></div>{{/if}}
+            </div>
+            <div class="col-12 col-md-auto">
+              <div class="btn-list">
+                <button class="btn btn-sm btn-outline-secondary" aria-label="Move up" title="Move up" {{#if this.isFirst}}disabled{{/if}} onclick="moveNotice('{{this._id}}', 'up', this)"><i class="ti ti-arrow-up"></i></button>
+                <button class="btn btn-sm btn-outline-secondary" aria-label="Move down" title="Move down" {{#if this.isLast}}disabled{{/if}} onclick="moveNotice('{{this._id}}', 'down', this)"><i class="ti ti-arrow-down"></i></button>
+                <button class="btn btn-sm btn-outline-secondary" data-bs-toggle="modal" data-bs-target="#noticeModal" onclick="openNotice(this)">Edit</button>
+                <button class="btn btn-sm btn-outline-danger" onclick="deleteNotice('{{this._id}}', this)">Delete</button>
+              </div>
+            </div>
+          </div>
+        </div>
+        {{/each}}
+      </div>
+      {{else}}
+      <div class="empty">
+        <div class="empty-icon"><i class="ti ti-speakerphone icon"></i></div>
+        <p class="empty-title">No notices yet</p>
+        <p class="empty-subtitle text-muted">Without notices, the banner shows only upcoming featured events. With neither, it is hidden.</p>
+      </div>
+      {{/if}}
+    </div>
+  </div>
+</div>
+
+<div class="modal modal-blur fade" id="noticeModal" tabindex="-1" aria-labelledby="noticeModalTitle">
+  <div class="modal-dialog" role="document">
+    <form class="modal-content" id="noticeForm">
+      <div class="modal-header">
+        <h5 id="noticeModalTitle" class="modal-title">Add notice</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body">
+        <input type="hidden" id="noticeId">
+        <div class="mb-3">
+          <label class="form-label" for="noticeText">Text</label>
+          <textarea id="noticeText" class="form-control" rows="3" maxlength="{{maxTextLength}}" placeholder="Registration is open for the Ramadan course"></textarea>
+          <div class="form-hint mt-1"><span id="noticeTextCount">0</span> of {{maxTextLength}} characters</div>
+        </div>
+        <div class="mb-3">
+          <label class="form-label" for="noticeLink">Link (optional)</label>
+          <input id="noticeLink" class="form-control" placeholder="https://... or /contact-us">
+        </div>
+        <div class="row">
+          <div class="col-sm-6 mb-3">
+            <label class="form-label" for="noticeStartDate">First day (optional)</label>
+            <input id="noticeStartDate" type="date" class="form-control">
+          </div>
+          <div class="col-sm-6 mb-3">
+            <label class="form-label" for="noticeEndDate">Last day (optional)</label>
+            <input id="noticeEndDate" type="date" class="form-control">
+          </div>
+        </div>
+        <label class="form-check form-switch mb-0">
+          <input id="noticeIsActive" type="checkbox" class="form-check-input">
+          <span class="form-check-label">Show on the website</span>
+        </label>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-link link-secondary" data-bs-dismiss="modal">Cancel</button>
+        <button type="submit" class="btn btn-primary" id="saveNoticeBtn">Save</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<script>
+  const noticeField = (name) => document.getElementById(`notice${name}`);
+  const updateNoticeCount = () => { noticeField('TextCount').textContent = noticeField('Text').value.length; };
+
+  function openNotice(button) {
+    const notice = button ? JSON.parse(button.closest('[data-notice]').dataset.notice) : { isActive: true };
+    noticeField('ModalTitle').textContent = button ? 'Edit notice' : 'Add notice';
+    noticeField('Id').value = notice._id || '';
+    noticeField('Text').value = notice.text || '';
+    noticeField('Link').value = notice.link || '';
+    noticeField('StartDate').value = notice.startDate || '';
+    noticeField('EndDate').value = notice.endDate || '';
+    noticeField('IsActive').checked = notice.isActive;
+    updateNoticeCount();
+  }
+
+  async function sendNotice(url, method, body, button, doneMessage) {
+    button.disabled = true;
+    try {
+      const res = await fetch(url, {
+        method,
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body),
+      });
+      // A logged-out request is sent to the login page.
+      if (res.redirected) {
+        location.href = '/login';
+        return;
+      }
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || 'Something went wrong');
+      if (doneMessage) window.showTimedToast(doneMessage, 'success');
+      setTimeout(() => location.reload(), doneMessage ? 500 : 0);
+    } catch (error) {
+      button.disabled = false;
+      window.showTimedToast(error.message, 'error');
+    }
+  }
+
+  function moveNotice(id, direction, button) {
+    return sendNotice(`/notices/${id}/move`, 'POST', { direction }, button);
+  }
+
+  function deleteNotice(id, button) {
+    if (!confirm('Delete this notice? This cannot be undone.')) return;
+    return sendNotice(`/notices/${id}`, 'DELETE', {}, button, 'Notice deleted');
+  }
+
+  noticeField('Text').addEventListener('input', updateNoticeCount);
+  noticeField('Form').addEventListener('submit', (event) => {
+    event.preventDefault();
+    const id = noticeField('Id').value;
+    sendNotice(id ? `/notices/${id}` : '/notices', id ? 'PUT' : 'POST', {
+      text: noticeField('Text').value,
+      link: noticeField('Link').value,
+      startDate: noticeField('StartDate').value,
+      endDate: noticeField('EndDate').value,
+      isActive: noticeField('IsActive').checked,
+    }, document.getElementById('saveNoticeBtn'), 'Notice saved');
+  });
+</script>

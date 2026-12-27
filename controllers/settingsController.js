@@ -1,6 +1,7 @@
 const Settings = require('../models/Settings');
 const { createLog } = require('../modules/logService');
 const { deleteImageByUrl } = require('../modules/cloudinaryService');
+const { readTestEmailForm, explainMailError, sendTestEmail } = require('../services/testEmailService');
 
 const normalizeHexColor = (value, fallback = '#0f6ad8') => {
     const raw = String(value || '').trim();
@@ -106,4 +107,25 @@ exports.updateSettings = async (req, res) => {
         console.error('Error updating settings:', error);
         return res.status(500).json({ error: 'Internal server error' });
     }
+};
+
+// Uses the values in the form, saved or not, so they can be tried before saving.
+exports.sendTestEmail = async (req, res) => {
+    const { mail, error } = readTestEmailForm(req.body);
+    if (error) return res.status(400).json({ error });
+
+    try {
+        await sendTestEmail(mail);
+    } catch (sendError) {
+        console.error('Test email failed:', sendError.code || '', sendError.message);
+        return res.status(400).json({ error: explainMailError(sendError) });
+    }
+
+    createLog({
+        req,
+        action: 'test-email',
+        entityType: 'settings',
+        message: `Test email sent to ${mail.to} by ${req.session?.name || 'system'}`,
+    });
+    return res.json({ success: true });
 };

@@ -4,6 +4,7 @@ const multer = require('multer');
 const router = express.Router();
 const requireLogin = require('../modules/authenticate');
 const settingsController = require('../controllers/settingsController');
+const { createLimiter } = require('../middleware/rateLimit');
 const { createLog } = require('../modules/logService');
 const { uploadImageBuffer, deleteImageByUrl } = require('../modules/cloudinaryService');
 
@@ -11,6 +12,7 @@ const upload = multer({ storage: multer.memoryStorage() });
 
 router.get('/settings', requireLogin, settingsController.getSettings);
 router.post('/settings', requireLogin, settingsController.updateSettings);
+router.post('/settings/test-email', requireLogin, createLimiter({ minutes: 15, max: 15 }), settingsController.sendTestEmail);
 
 router.post('/upload-settings-logo', requireLogin, upload.single('logoFile'), (req, res) => {
     if (!req.file) {

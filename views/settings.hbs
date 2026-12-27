@@ -128,6 +128,15 @@
                 <input type="email" id="emailFromAddress" class="form-control" value="{{settings.emailFromAddress}}">
               </div>
             </div>
+            <div class="border-top pt-3">
+              <label class="form-label" for="testEmailTo">Send a test email</label>
+              <div class="input-group">
+                <input type="email" id="testEmailTo" class="form-control" placeholder="you@example.com" autocomplete="email">
+                <button class="btn btn-outline-primary" type="button" id="sendTestEmailBtn">Send test email</button>
+              </div>
+              <div class="form-hint mt-2">Tries the settings above, even before you save them.</div>
+              <div id="testEmailResult" class="alert mt-3 mb-0 d-none" role="status"></div>
+            </div>
           </div>
         </div>
 
@@ -264,6 +273,58 @@
     const email = $(this).data('email');
     ticketEmails = ticketEmails.filter((value) => value !== email);
     renderTicketEmailList();
+  });
+
+  const showTestEmailResult = function (ok, message) {
+    $('#testEmailResult')
+      .removeClass('d-none alert-success alert-danger')
+      .addClass(ok ? 'alert-success' : 'alert-danger')
+      .text(message);
+  };
+
+  $('#sendTestEmailBtn').on('click', function () {
+    const $btn = $(this);
+    if ($btn.prop('disabled')) return;
+    const to = $('#testEmailTo').val().trim();
+
+    $('#testEmailResult').addClass('d-none');
+    $btn.prop('disabled', true).text('Sending...');
+
+    $.ajax({
+      url: '/settings/test-email',
+      type: 'POST',
+      data: {
+        to,
+        emailHost: $('#emailHost').val(),
+        emailPort: $('#emailPort').val(),
+        emailUser: $('#emailUser').val(),
+        emailPass: $('#emailPass').val(),
+        emailSecure: $('#emailSecure').is(':checked'),
+        emailFromName: $('#emailFromName').val(),
+        emailFromAddress: $('#emailFromAddress').val(),
+      },
+      success: function (res) {
+        // An expired login answers with the login page instead of JSON.
+        if (res && res.success) {
+          showTestEmailResult(true, `Test email sent to ${to}. Please check the inbox, and the spam folder if it is not there.`);
+        } else {
+          showTestEmailResult(false, 'You have been logged out. Please log in and try again.');
+        }
+      },
+      error: function (err) {
+        showTestEmailResult(false, err.responseJSON?.error || 'The test email could not be sent. Please try again.');
+      },
+      complete: function () {
+        $btn.prop('disabled', false).text('Send test email');
+      }
+    });
+  });
+
+  $('#testEmailTo').on('keydown', function (event) {
+    if (event.key === 'Enter') {
+      event.preventDefault();
+      $('#sendTestEmailBtn').click();
+    }
   });
 
   $('#saveSettingsBtn').on('click', function () {

@@ -41,12 +41,12 @@
               <span class="text-end fw-medium">{{#if cause.slug}}{{cause.slug}}{{else}}-{{/if}}</span>
             </div>
             <div class="list-group-item px-0 d-flex justify-content-between align-items-start">
-              <span class="text-secondary">Goal</span>
-              <span class="text-end fw-medium">{{cause.goalAmount}}</span>
+              <span class="text-secondary">Target</span>
+              <span class="text-end fw-medium">{{#if cause.target}}{{cause.target}}{{else}}-{{/if}}</span>
             </div>
             <div class="list-group-item px-0 d-flex justify-content-between align-items-start">
               <span class="text-secondary">Raised</span>
-              <span class="text-end fw-medium">{{cause.raisedAmount}}</span>
+              <span class="text-end fw-medium">{{#if cause.raised}}{{cause.raised}}{{else}}-{{/if}}</span>
             </div>
             <div class="list-group-item px-0 d-flex justify-content-between align-items-start">
               <span class="text-secondary">Featured</span>
@@ -55,10 +55,10 @@
           </div>
 
           <div class="mb-2 fw-semibold">Excerpt</div>
-          <div class="mb-4">{{#if cause.excerpt}}{{cause.excerpt}}{{else}}-{{/if}}</div>
+          <div class="mb-4">{{#if cause.summary}}{{cause.summary}}{{else}}-{{/if}}</div>
 
           <div class="mb-2 fw-semibold">Content</div>
-          <div>{{{cause.content}}}</div>
+          <div>{{{cause.detail}}}</div>
         </div>
       </div>
     </div>
@@ -75,11 +75,11 @@
       <div class="modal-body">
         <input type="hidden" id="detailCauseId" value="{{cause._id}}">
         <div class="mb-3"><label class="form-label">Title</label><input id="detailCauseTitle" class="form-control" value="{{cause.title}}"></div>
-        <div class="mb-3"><label class="form-label">Excerpt</label><textarea id="detailCauseExcerpt" class="form-control" rows="2">{{cause.excerpt}}</textarea></div>
-        <div class="mb-3"><label class="form-label">Content</label><textarea id="detailCauseContent" class="form-control" rows="4">{{{cause.content}}}</textarea></div>
+        <div class="mb-3"><label class="form-label">Excerpt</label><textarea id="detailCauseExcerpt" class="form-control" rows="2">{{cause.summary}}</textarea></div>
+        <div class="mb-3"><label class="form-label">Content</label><textarea id="detailCauseContent" class="form-control" rows="4">{{cause.detail}}</textarea></div>
         <div class="row">
-          <div class="col-md-6 mb-3"><label class="form-label">Goal Amount</label><input id="detailCauseGoal" type="number" class="form-control" value="{{cause.goalAmount}}"></div>
-          <div class="col-md-6 mb-3"><label class="form-label">Raised Amount</label><input id="detailCauseRaised" type="number" class="form-control" value="{{cause.raisedAmount}}"></div>
+          <div class="col-md-6 mb-3"><label class="form-label">Target</label><input id="detailCauseGoal" type="text" placeholder="e.g. 5000 Families" class="form-control" value="{{cause.target}}"></div>
+          <div class="col-md-6 mb-3"><label class="form-label">Raised so far</label><input id="detailCauseRaised" type="text" placeholder="e.g. 2000 Families" class="form-control" value="{{cause.raised}}"></div>
         </div>
         <div class="mb-3">
           <label class="form-label">Cover Image</label>
@@ -93,7 +93,7 @@
           <input type="file" id="detailCauseImageInput" accept="image/*" style="display: none;">
           <input type="hidden" id="detailCauseCoverImage" value="{{cause.coverImageUrl}}">
         </div>
-        <div class="mb-3"><label class="form-label">Tags (comma separated)</label><input id="detailCauseTags" class="form-control" value="{{#each cause.tags}}{{this}}{{#unless @last}}, {{/unless}}{{/each}}"></div>
+        <div class="mb-3"><label class="form-label">Tags (comma separated)</label><input id="detailCauseTags" class="form-control" value="{{cause.tags}}"></div>
         <label class="form-check"><input id="detailCauseFeatured" type="checkbox" class="form-check-input" {{#if cause.isFeatured}}checked{{/if}}><span class="form-check-label">Featured</span></label>
       </div>
       <div class="modal-footer">
@@ -106,7 +106,13 @@
 
 <script>
   let detailCauseEditor;
-  let detailCauseImageUrl = '{{cause.coverImageUrl}}' || null;
+
+  function showDetailCauseImage(url) {
+    document.getElementById('detailCauseCoverImage').value = url;
+    document.getElementById('detailCauseImageBox').innerHTML = url
+      ? `<img src="${url}" style="width:100%; height:100%; object-fit:cover; border-radius:.25rem;">`
+      : '<span style="font-size: 2rem; color: #6c757d;">+</span>';
+  }
 
   if (typeof ClassicEditor !== 'undefined') {
     ClassicEditor
@@ -127,8 +133,8 @@
     const imageInput = document.getElementById('detailCauseImageInput');
     const file = imageInput.files[0];
     if (!file) return;
+    imageInput.value = '';
 
-    const previousImageUrl = detailCauseImageUrl;
     const formData = new FormData();
     formData.append('causeImage', file);
 
@@ -142,33 +148,22 @@
     const data = await response.json().catch(() => ({}));
 
     if (!response.ok || !data.imageUrl) {
-      document.getElementById('detailCauseImageBox').innerHTML = '<span style="font-size: 2rem; color: #6c757d;">+</span>';
+      showDetailCauseImage(document.getElementById('detailCauseCoverImage').value);
       alert(data.error || 'Failed to upload cause image');
       return;
     }
 
-    detailCauseImageUrl = data.imageUrl;
-    document.getElementById('detailCauseCoverImage').value = data.imageUrl;
-    document.getElementById('detailCauseImageBox').innerHTML = `<img src="${data.imageUrl}" style="width:100%; height:100%; object-fit:cover; border-radius:.25rem;">`;
-    imageInput.value = '';
-
-    if (previousImageUrl && previousImageUrl !== data.imageUrl) {
-      await fetch('/delete-cause-image', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ imageUrl: previousImageUrl })
-      }).catch(() => null);
-    }
+    showDetailCauseImage(data.imageUrl);
   });
 
   document.getElementById('saveCauseDetailBtn').addEventListener('click', async () => {
     const id = document.getElementById('detailCauseId').value;
     const payload = {
       title: document.getElementById('detailCauseTitle').value,
-      excerpt: document.getElementById('detailCauseExcerpt').value,
-      content: detailCauseEditor ? detailCauseEditor.getData() : document.getElementById('detailCauseContent').value,
-      goalAmount: document.getElementById('detailCauseGoal').value,
-      raisedAmount: document.getElementById('detailCauseRaised').value,
+      summary: document.getElementById('detailCauseExcerpt').value,
+      detail: detailCauseEditor ? detailCauseEditor.getData() : document.getElementById('detailCauseContent').value,
+      target: document.getElementById('detailCauseGoal').value,
+      raised: document.getElementById('detailCauseRaised').value,
       coverImageUrl: document.getElementById('detailCauseCoverImage').value,
       tags: document.getElementById('detailCauseTags').value,
       isFeatured: String(document.getElementById('detailCauseFeatured').checked)

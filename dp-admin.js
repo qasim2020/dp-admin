@@ -15,6 +15,7 @@ const authRoutes = require("./routes/authRoutes")
 const homeRoutes = require("./routes/homeRoutes")
 const userRoutes = require("./routes/userRoutes")
 const blogRoutes = require("./routes/blogRoutes")
+const editorRoutes = require("./routes/editorRoutes")
 const settingsRoutes = require("./routes/settingsRoutes")
 const ticketRoutes = require("./routes/ticketRoutes")
 const subscriptionRoutes = require("./routes/subscriptionRoutes")
@@ -116,6 +117,7 @@ app.use(authRoutes);
 app.use(homeRoutes);
 app.use(userRoutes);
 app.use(blogRoutes);
+app.use(editorRoutes);
 app.use(settingsRoutes);
 app.use(ticketRoutes);
 app.use(subscriptionRoutes);

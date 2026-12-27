@@ -6,6 +6,8 @@ const NoticeSchema = new mongoose.Schema(
         text: { type: String, required: true, trim: true },
         // A web address, or a page on the website such as "/event/summer-camp". Empty for no link.
         link: { type: String, default: '', trim: true },
+        // The words that open the link. Empty shows "Click here".
+        linkText: { type: String, default: '', trim: true },
         // Days as "2026-12-31", in Swedish time. Both days are included; empty means no limit.
         startDate: { type: String, default: '' },
         endDate: { type: String, default: '' },

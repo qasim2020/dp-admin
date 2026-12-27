@@ -30,7 +30,7 @@
                 <span class="badge {{#if (eq this.status.key 'showing')}}bg-green-lt{{else if (eq this.status.key 'scheduled')}}bg-azure-lt{{else}}bg-secondary-lt{{/if}} me-1">{{this.status.label}}</span>
                 {{this.days}}
               </div>
-              {{#if this.link}}<div class="small mt-1 text-break"><a href="{{this.fullLink}}" target="_blank" rel="noopener">{{this.link}}</a></div>{{/if}}
+              {{#if this.link}}<div class="small mt-1 text-break">{{#if this.linkText}}{{this.linkText}}{{else}}Click here{{/if}}: <a href="{{this.fullLink}}" target="_blank" rel="noopener">{{this.link}}</a></div>{{/if}}
             </div>
             <div class="col-12 col-md-auto">
               <div class="btn-list">
@@ -73,6 +73,11 @@
           <label class="form-label" for="noticeLink">Link (optional)</label>
           <input id="noticeLink" class="form-control" placeholder="https://... or /contact-us">
         </div>
+        <div class="mb-3">
+          <label class="form-label" for="noticeLinkText">Link text</label>
+          <input id="noticeLinkText" class="form-control" maxlength="{{maxLinkTextLength}}" placeholder="Click here">
+          <div class="form-hint mt-1">Shown after the text. Only these words open the link. Leave empty for “Click here”.</div>
+        </div>
         <div class="row">
           <div class="col-sm-6 mb-3">
             <label class="form-label" for="noticeStartDate">First day (optional)</label>
@@ -106,6 +111,7 @@
     noticeField('Id').value = notice._id || '';
     noticeField('Text').value = notice.text || '';
     noticeField('Link').value = notice.link || '';
+    noticeField('LinkText').value = notice.linkText || '';
     noticeField('StartDate').value = notice.startDate || '';
     noticeField('EndDate').value = notice.endDate || '';
     noticeField('IsActive').checked = notice.isActive;
@@ -151,6 +157,7 @@
     sendNotice(id ? `/notices/${id}` : '/notices', id ? 'PUT' : 'POST', {
       text: noticeField('Text').value,
       link: noticeField('Link').value,
+      linkText: noticeField('LinkText').value,
       startDate: noticeField('StartDate').value,
       endDate: noticeField('EndDate').value,
       isActive: noticeField('IsActive').checked,

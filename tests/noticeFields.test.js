@@ -18,6 +18,11 @@ test('refuses empty or long text and dates in the wrong order', () => {
     assert.ok(readNoticeForm({ text: 'Hi', startDate: '2026-02-31' }).error);
 });
 
+test('reads the link text and limits its length', () => {
+    assert.equal(readNoticeForm({ text: 'Hi', linkText: ' Register  now ' }).notice.linkText, 'Register now');
+    assert.ok(readNoticeForm({ text: 'Hi', linkText: 'x'.repeat(41) }).error);
+});
+
 test('works out the status, with both days included', () => {
     const status = (fields) => getNoticeStatus({ isActive: true, ...fields }, '2026-12-27').key;
     assert.equal(status({}), 'showing');

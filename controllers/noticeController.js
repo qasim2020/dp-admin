@@ -1,7 +1,7 @@
 const mongoose = require('mongoose');
 const Notice = require('../models/Notice');
 const Log = require('../models/Logs');
-const { MAX_TEXT_LENGTH, readNoticeForm, getNoticeStatus, describeDays } = require('../modules/noticeFields');
+const { MAX_TEXT_LENGTH, MAX_LINK_TEXT_LENGTH, readNoticeForm, getNoticeStatus, describeDays } = require('../modules/noticeFields');
 
 const ORDER = { sortOrder: -1, _id: -1 };
 
@@ -32,6 +32,7 @@ exports.getNotices = async (req, res) => {
             title: 'Notices',
             notices,
             maxTextLength: MAX_TEXT_LENGTH,
+            maxLinkTextLength: MAX_LINK_TEXT_LENGTH,
             activeMenu: 'notices',
             userId: req.session.userId,
             userName: req.session.name,

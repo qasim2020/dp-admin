@@ -17,6 +17,11 @@
 
 <div class="page-body">
   <div class="container-xl">
+    {{#if pendingCount}}
+    <div class="alert alert-warning" role="alert">
+      <div>Applications waiting for approval: <strong>{{pendingCount}}</strong>. Contact each person about the fee, then click Approve to give them access.</div>
+    </div>
+    {{/if}}
     <div class="card">
       <div class="table-responsive">
         <table class="table table-vcenter card-table">
@@ -48,7 +53,11 @@
                         data-status="{{this.status}}"
                         data-bs-toggle="modal"
                         data-bs-target="#memberEditModal">Edit</button>
+                      {{#if (eq this.status 'pending')}}
+                      <button class="btn btn-sm btn-success" data-name="{{this.name}}" onclick="approveMember('{{this._id}}', this)">Approve</button>
+                      {{else}}
                       <button class="btn btn-sm btn-outline-primary" onclick="resendInvite('{{this._id}}')">Resend Invite</button>
+                      {{/if}}
                       <button class="btn btn-sm btn-outline-danger" onclick="toggleMemberStatus('{{this._id}}')">{{#if (eq this.status 'disabled')}}Enable{{else}}Disable{{/if}}</button>
                     </div>
                   </td>
@@ -174,6 +183,24 @@
     window.showTimedToast('Member updated', 'success');
     setTimeout(() => location.reload(), 500);
   });
+
+  async function approveMember(memberId, button) {
+    if (!confirm(`Approve ${button.dataset.name}? They will get access to the members area and an email.`)) return;
+    button.disabled = true;
+    const res = await fetch(`/members/${memberId}/approve`, { method: 'POST' });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      button.disabled = false;
+      window.showTimedToast(data.error || 'Failed to approve member', 'error');
+      return;
+    }
+    if (data.emailSent) {
+      window.showTimedToast('Member approved and emailed', 'success');
+    } else {
+      window.showTimedToast(`Member approved, but the email failed: ${data.emailError || 'unknown error'}`, 'error');
+    }
+    setTimeout(() => location.reload(), data.emailSent ? 500 : 4000);
+  }
 
   async function resendInvite(memberId) {
     const res = await fetch(`/members/${memberId}/resend-invite`, { method: 'POST' });

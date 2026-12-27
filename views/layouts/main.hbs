@@ -478,7 +478,12 @@
             <li class="nav-item">
               <a class="nav-link {{#if (eq 'members' activeMenu)}} bg-azure-lt {{/if}}" href="/members">
                 <span class="nav-link-icon d-lg-inline-block">
-                  <i class="ti ti-user-check icon"></i>
+                  <span class="ticket-icon-wrapper">
+                    <i class="ti ti-user-check icon"></i>
+                    {{#if (gt pendingMembersCount 0)}}
+                    <span class="ticket-alert-dot"></span>
+                    {{/if}}
+                  </span>
                 </span>
                 <span class="nav-link-title">
                   Members
@@ -668,7 +673,12 @@
               <a class="nav-link {{#if (eq 'members' activeMenu)}} bg-azure-lt {{/if}}" href="/members"
                 data-bs-toggle="tooltip" data-bs-title="Members">
                 <span class="nav-link-icon d-md-none d-lg-inline-block">
-                  <i class="ti ti-user-check icon"></i>
+                  <span class="ticket-icon-wrapper">
+                    <i class="ti ti-user-check icon"></i>
+                    {{#if (gt pendingMembersCount 0)}}
+                    <span class="ticket-alert-dot"></span>
+                    {{/if}}
+                  </span>
                 </span>
               </a>
             </li>

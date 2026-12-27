@@ -8,6 +8,7 @@ const path = require('path');
 const hbsHelpers = require('./modules/helpers');
 const Settings = require('./models/Settings');
 const Ticket = require('./models/Ticket');
+const Member = require('./models/Member');
 
 const authRoutes = require("./routes/authRoutes")
 const homeRoutes = require("./routes/homeRoutes")
@@ -74,6 +75,13 @@ app.use(async (req, res, next) => {
     } catch (error) {
         console.error('Failed to load unread tickets count:', error);
         res.locals.unreadTicketsCount = 0;
+    }
+
+    try {
+        res.locals.pendingMembersCount = await Member.countDocuments({ status: 'pending' });
+    } catch (error) {
+        console.error('Failed to load pending members count:', error);
+        res.locals.pendingMembersCount = 0;
     }
     next();
 });

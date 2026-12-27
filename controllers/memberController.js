@@ -82,8 +82,7 @@ async function getTransporter() {
     };
 }
 
-async function sendMemberInviteEmail({ member, token, req }) {
-    const { transporter, settings } = await getTransporter();
+function getWebsiteUrl(req) {
     const configuredWebsiteUrl = process.env.MEMBER_URL
         || process.env.member_url
         || process.env.DEDICATED_PARENTS_URL
@@ -96,21 +95,17 @@ async function sendMemberInviteEmail({ member, token, req }) {
         websiteUrl = `${req.protocol}://${siteHost || reqHost}`;
     }
 
-    const registrationUrl = `${websiteUrl}/members/signup?token=${encodeURIComponent(token)}`;
+    return websiteUrl;
+}
+
+async function sendMemberEmail({ member, subject, content }) {
+    const { transporter, settings } = await getTransporter();
     const templatePath = path.join(__dirname, '../views/emails/inviteUser.hbs');
     const templateSource = await fs.readFile(templatePath, 'utf8');
     const compiledTemplate = handlebars.compile(templateSource);
     const html = compiledTemplate({
         name: toNameCase(member.name, 'Member'),
-        invitedBy: toNameCase(req.session?.name, 'Dedicated Parents Team'),
-        registrationUrl,
-        isRegistrationInvite: true,
         portalLabel: `${settings.brandName || 'Dedicated Parents'} Members`,
-        heading: 'You are invited',
-        introLine: 'You were invited to access Dedicated Parents member webinars.',
-        registrationLine: 'Use the button below to complete your member registration with your name and password.',
-        registrationButtonText: 'Complete Member Registration',
-        registrationHint: 'This registration link expires in 72 hours for your security.',
         brandName: settings.brandName || 'Dedicated Parents',
         logoUrl: settings.logoUrl || '',
         logoFallbackText: toInitials(settings.brandName || 'Dedicated Parents'),
@@ -118,13 +113,46 @@ async function sendMemberInviteEmail({ member, token, req }) {
         brandPrimaryColorLight: rgba(settings.primaryColor || '#0f6ad8', 0.20),
         brandPrimaryColorLighter: rgba(settings.primaryColor || '#0f6ad8', 0.10),
         brandPrimaryColorSoftest: rgba(settings.primaryColor || '#0f6ad8', 0.03),
+        ...content,
     });
 
     await transporter.sendMail({
         from: `"${settings.emailFromName || 'Dedicated Parents'}" <${settings.emailFromAddress || settings.emailUser}>`,
         to: member.email,
-        subject: `Complete your ${settings.brandName || 'Dedicated Parents'} member registration`,
+        subject,
         html,
+    });
+}
+
+function sendMemberInviteEmail({ member, token, req }) {
+    return sendMemberEmail({
+        member,
+        subject: 'Complete your Dedicated Parents member registration',
+        content: {
+            isRegistrationInvite: true,
+            registrationUrl: `${getWebsiteUrl(req)}/members/signup?token=${encodeURIComponent(token)}`,
+            heading: 'You are invited',
+            introLine: 'You were invited to access Dedicated Parents member webinars.',
+            registrationLine: 'Use the button below to complete your member registration with your name and password.',
+            registrationButtonText: 'Complete Member Registration',
+            registrationHint: 'This registration link expires in 72 hours for your security.',
+        },
+    });
+}
+
+function sendMemberApprovedEmail({ member, req }) {
+    const websiteUrl = getWebsiteUrl(req);
+    return sendMemberEmail({
+        member,
+        subject: 'Your Dedicated Parents membership is approved',
+        content: {
+            loginUrl: `${websiteUrl}/members/login`,
+            forgotPasswordUrl: `${websiteUrl}/members/forgot-password`,
+            heading: 'Welcome, You Are a Member',
+            introLine: 'Your Dedicated Parents membership is approved.',
+            signInLine: 'Log in with the email and password you chose when you applied.',
+            signInButtonText: 'Log In',
+        },
     });
 }
 
@@ -140,6 +168,7 @@ exports.getMembers = async (req, res) => {
         res.render('members', {
             title: 'Members',
             members: rows,
+            pendingCount: rows.filter((member) => member.status === 'pending').length,
             activeMenu: 'members',
             userId: req.session.userId,
             userName: req.session.name,
@@ -237,6 +266,42 @@ exports.updateMember = async (req, res) => {
         });
 
         return res.json({ success: true, member });
+    } catch (error) {
+        return res.status(500).json({ error: error.message });
+    }
+};
+
+exports.approveMember = async (req, res) => {
+    try {
+        // Only applications can be approved, so a double click cannot approve or email twice.
+        const member = await Member.findOneAndUpdate(
+            { _id: req.params.id, status: 'pending' },
+            { status: 'active' },
+            { new: true }
+        );
+        if (!member) {
+            return res.status(404).json({ error: 'This application is no longer waiting for approval.' });
+        }
+
+        let emailSent = false;
+        let emailError = null;
+        try {
+            await sendMemberApprovedEmail({ member, req });
+            emailSent = true;
+        } catch (error) {
+            emailError = error.message;
+        }
+
+        await Log.create({
+            user: req.session.userId,
+            action: 'update',
+            entityType: 'Member',
+            entityId: member._id,
+            message: `Approved member ${member.email}`,
+            ip: req.ip,
+        });
+
+        return res.json({ success: true, emailSent, emailError });
     } catch (error) {
         return res.status(500).json({ error: error.message });
     }

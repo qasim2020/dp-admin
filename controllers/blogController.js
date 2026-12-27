@@ -1,5 +1,4 @@
-const fs = require('fs');
-const path = require('path');
+const moment = require('moment');
 
 const Blog = require('../models/Blog');
 const { createLog } = require('../modules/logService');
@@ -31,21 +30,64 @@ const getUniqueSlug = async (base, excludeId = null) => {
     }
 };
 
-const normalizeTags = (value) => {
-    if (!value) return [];
-    if (Array.isArray(value)) return value.map((tag) => tag.trim()).filter(Boolean);
-    return value
-        .split(',')
-        .map((tag) => tag.trim())
-        .filter(Boolean);
+const normalizeTags = (value) => String(value || '')
+    .split(',')
+    .map((tag) => tag.trim())
+    .filter(Boolean)
+    .join(', ');
+
+const DATE_FORMAT = 'D MMM YYYY';
+const VISIBILITY_LABELS = { blog: 'Blog post', page: 'Page', draft: 'Draft' };
+
+// The website menu, homepage or footer links to these pages by address.
+const LINKED_PAGES = ['about-us', 'faqs', 'terms-and-policies', 'education', 'help-and-support', 'volunteering'];
+const isLinkedPage = (blog) => blog.visibility === 'page' && LINKED_PAGES.includes(blog.slug);
+
+const toViewModel = (blog) => {
+    const date = moment(blog.date, DATE_FORMAT);
+    return {
+        ...blog,
+        tagList: String(blog.tags || '').split(',').map((tag) => tag.trim()).filter(Boolean),
+        dateValue: date.isValid() ? date.format('YYYY-MM-DD') : '',
+        visibilityLabel: VISIBILITY_LABELS[blog.visibility] || 'Draft',
+        isDraft: !['blog', 'page'].includes(blog.visibility),
+        isLinkedPage: isLinkedPage(blog),
+        websiteUrl: ['blog', 'page'].includes(blog.visibility)
+            ? `${(process.env.MEMBER_URL || 'https://dedicatedparents.org').replace(/\/$/, '')}/${blog.visibility}/${blog.slug}`
+            : '',
+    };
+};
+
+// Fields shared by create and update, in the form the website expects.
+const readForm = (body) => {
+    const fields = {
+        title: String(body.title || '').trim(),
+        subtitle: String(body.subtitle || '').trim(),
+        post: String(body.post || ''),
+        bannerImg: String(body.bannerImg || '').trim(),
+        metaImg: String(body.bannerImg || '').trim(),
+        tags: normalizeTags(body.tags),
+    };
+    if (Object.hasOwn(VISIBILITY_LABELS, body.visibility)) fields.visibility = body.visibility;
+    const date = moment(String(body.date || ''), 'YYYY-MM-DD', true);
+    if (date.isValid()) fields.date = date.format(DATE_FORMAT);
+    return fields;
+};
+
+// Only images uploaded for posts here are removed; older website images may be shared.
+const removeUploadedImage = async (url) => {
+    if (!url || !url.includes('/dp-admin/blogs/')) return;
+    if (await Blog.exists({ $or: [{ bannerImg: url }, { metaImg: url }] })) return;
+    try {
+        await deleteImageByUrl(url);
+    } catch (error) {
+        console.error('Failed to delete old blog image:', error);
+    }
 };
 
 exports.blogs = async (req, res) => {
-    const blogsRaw = await Blog.find().sort({ createdAt: -1 }).lean();
-    const blogs = blogsRaw.map((blog) => ({
-        ...blog,
-        displayCoverImage: blog.coverImageUrl || blog.bannerImg || '',
-    }));
+    const blogsRaw = await Blog.find().sort({ _id: -1 }).lean();
+    const blogs = blogsRaw.map(toViewModel);
 
     res.render('blogs', {
         blogs,
@@ -60,10 +102,7 @@ exports.blogView = async (req, res) => {
     try {
         const { id } = req.params;
         const blogRaw = await Blog.findById(id).lean();
-        const blog = blogRaw ? {
-            ...blogRaw,
-            displayCoverImage: blogRaw.coverImageUrl || blogRaw.bannerImg || '',
-        } : null;
+        const blog = blogRaw ? toViewModel(blogRaw) : null;
 
         if (!blog) {
             return res.status(404).render('error', {
@@ -96,23 +135,19 @@ exports.blogView = async (req, res) => {
 
 exports.createBlog = async (req, res) => {
     try {
-        const { title, slug, excerpt, content, coverImageUrl, tags, publishedAt } = req.body;
+        const fields = readForm(req.body);
 
-        if (!title) {
+        if (!fields.title) {
             return res.status(400).json({ error: 'Title is required' });
         }
 
-        const baseSlug = toSlug(slug || title);
-        const uniqueSlug = await getUniqueSlug(baseSlug);
+        const slug = await getUniqueSlug(toSlug(req.body.slug || fields.title));
 
         const blog = await Blog.create({
-            title: title.trim(),
-            slug: uniqueSlug,
-            excerpt,
-            content,
-            coverImageUrl,
-            tags: normalizeTags(tags),
-            publishedAt: publishedAt ? new Date(publishedAt) : null,
+            date: moment().format(DATE_FORMAT),
+            author: req.session?.name || 'Dedicated Parents',
+            ...fields,
+            slug,
         });
 
         createLog({
@@ -134,40 +169,28 @@ exports.createBlog = async (req, res) => {
 exports.updateBlog = async (req, res) => {
     try {
         const { id } = req.params;
-        const { title, slug, excerpt, content, coverImageUrl, tags, publishedAt } = req.body;
+        const fields = readForm(req.body);
 
-        if (!title) {
+        if (!fields.title) {
             return res.status(400).json({ error: 'Title is required' });
         }
 
-        const baseSlug = toSlug(slug || title);
-        const uniqueSlug = await getUniqueSlug(baseSlug, id);
-        const previous = await Blog.findById(id).select('coverImageUrl').lean();
-
-        const updated = await Blog.findByIdAndUpdate(
-            id,
-            {
-                title: title.trim(),
-                slug: uniqueSlug,
-                excerpt,
-                content,
-                coverImageUrl,
-                tags: normalizeTags(tags),
-                publishedAt: publishedAt ? new Date(publishedAt) : null,
-            },
-            { new: true }
-        ).lean();
-
-        if (!updated) {
+        const previous = await Blog.findById(id).lean();
+        if (!previous) {
             return res.status(404).json({ error: 'Blog not found' });
         }
 
-        if (previous?.coverImageUrl && previous.coverImageUrl !== coverImageUrl) {
-            try {
-                await deleteImageByUrl(previous.coverImageUrl);
-            } catch (error) {
-                console.error('Failed to delete old blog image:', error);
-            }
+        const wantedSlug = toSlug(req.body.slug) || previous.slug;
+        const visibility = fields.visibility || previous.visibility;
+        if (isLinkedPage(previous) && (wantedSlug !== previous.slug || visibility !== 'page')) {
+            return res.status(400).json({ error: 'The website links to this page, so its slug and type cannot be changed.' });
+        }
+
+        const slug = wantedSlug === previous.slug ? previous.slug : await getUniqueSlug(wantedSlug, id);
+        const updated = await Blog.findByIdAndUpdate(id, { ...fields, slug }, { new: true }).lean();
+
+        if (previous.bannerImg !== updated.bannerImg) {
+            await removeUploadedImage(previous.bannerImg);
         }
 
         createLog({
@@ -194,24 +217,12 @@ exports.deleteBlog = async (req, res) => {
         if (!blog) {
             return res.status(404).json({ error: 'Blog not found' });
         }
-
-        if (blog.coverImageUrl && typeof blog.coverImageUrl === 'string' && blog.coverImageUrl.startsWith('/uploads/')) {
-            const normalized = blog.coverImageUrl.replace(/^\//, '');
-            const filePath = path.join(__dirname, '..', normalized);
-            fs.unlink(filePath, (err) => {
-                if (err && err.code !== 'ENOENT') {
-                    console.error('Failed to delete blog cover image:', err);
-                }
-            });
-        } else if (blog.coverImageUrl && typeof blog.coverImageUrl === 'string') {
-            try {
-                await deleteImageByUrl(blog.coverImageUrl);
-            } catch (error) {
-                console.error('Failed to delete Cloudinary blog cover image:', error);
-            }
+        if (isLinkedPage(blog)) {
+            return res.status(400).json({ error: 'The website links to this page, so it cannot be deleted.' });
         }
 
         await Blog.deleteOne({ _id: id });
+        await removeUploadedImage(blog.bannerImg);
 
         createLog({
             req,

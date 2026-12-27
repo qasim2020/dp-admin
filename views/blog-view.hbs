@@ -12,15 +12,10 @@
             <i class="ti ti-arrow-left icon icon-2"></i>
             Back
           </a>
-          <a href="#" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#modal-edit-blog-view"
-            data-id="{{blog._id}}"
-            data-title="{{blog.title}}"
-            data-slug="{{blog.slug}}"
-            data-excerpt="{{blog.excerpt}}"
-            data-cover="{{blog.displayCoverImage}}"
-            data-tags="{{#each blog.tags}}{{this}}{{#unless @last}}, {{/unless}}{{/each}}"
-            data-publish-date="{{dateInput blog.publishedAt}}"
-            data-publish-time="{{timeInput blog.publishedAt}}">
+          {{#if blog.websiteUrl}}
+          <a href="{{blog.websiteUrl}}" target="_blank" rel="noopener" class="btn btn-outline-secondary">View on website</a>
+          {{/if}}
+          <a href="#" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#modal-edit-blog-view">
             <i class="ti ti-edit icon icon-2"></i>
             Edit Blog
           </a>
@@ -34,17 +29,16 @@
   <div class="container-xl">
     <div class="mx-auto" style="max-width: 600px;">
       <div class="card">
-        <div class="card-img-top d-flex align-items-center justify-content-center bg-light" style="height: 320px; background-image: url('{{blog.displayCoverImage}}'); background-size: cover; background-position: center;">
-          {{#unless blog.displayCoverImage}}
+        <div class="card-img-top d-flex align-items-center justify-content-center bg-light" style="height: 320px; background-image: url('{{blog.bannerImg}}'); background-size: cover; background-position: center;">
+          {{#unless blog.bannerImg}}
             <span class="text-secondary">No banner image</span>
           {{/unless}}
         </div>
         <div class="card-body">
           <h3 class="card-title mb-2">{{blog.title}}</h3>
           <div class="d-flex flex-wrap gap-2 mb-3">
-            {{#if blog.publishedAt}}
-              <span class="badge bg-azure-lt text-azure">Published · {{formatDate blog.publishedAt}}</span>
-            {{/if}}
+            <span class="badge {{#if blog.isDraft}}bg-yellow-lt text-yellow{{else}}bg-azure-lt text-azure{{/if}}">{{blog.visibilityLabel}}</span>
+            {{#if blog.date}}<span class="text-muted small">{{blog.date}}</span>{{/if}}
           </div>
 
           <div class="list-group list-group-flush mb-4">
@@ -63,8 +57,8 @@
             <div class="list-group-item px-0 d-flex justify-content-between align-items-start">
               <span class="text-secondary">Tags</span>
               <span class="text-end fw-medium">
-                {{#if blog.tags.length}}
-                  {{#each blog.tags}}
+                {{#if blog.tagList.length}}
+                  {{#each blog.tagList}}
                     <span class="badge bg-azure-lt text-azure me-1">{{this}}</span>
                   {{/each}}
                 {{else}}
@@ -74,11 +68,11 @@
             </div>
           </div>
 
-          <div class="mb-2 fw-semibold">Excerpt</div>
-          <div class="mb-4">{{#if blog.excerpt}}{{blog.excerpt}}{{else}}-{{/if}}</div>
+          <div class="mb-2 fw-semibold">Summary</div>
+          <div class="mb-4">{{#if blog.subtitle}}{{blog.subtitle}}{{else}}-{{/if}}</div>
 
           <div class="mb-2 fw-semibold">Content</div>
-          <div>{{{blog.content}}}</div>
+          <div>{{{blog.post}}}</div>
         </div>
       </div>
     </div>
@@ -101,42 +95,47 @@
         </div>
         <div class="mb-3">
           <label class="form-label">Slug</label>
-          <input type="text" id="editBlogViewSlug" class="form-control" value="{{blog.slug}}">
+          <input type="text" id="editBlogViewSlug" class="form-control" value="{{blog.slug}}"{{#if blog.isLinkedPage}} readonly{{/if}}>
+          <small class="form-hint">{{#if blog.isLinkedPage}}The website links to this page, so its slug and type are fixed.{{else}}Changing this breaks existing links to the post.{{/if}}</small>
         </div>
         <div class="mb-3">
-          <label class="form-label">Excerpt</label>
-          <textarea id="editBlogViewExcerpt" class="form-control" rows="2">{{blog.excerpt}}</textarea>
+          <label class="form-label">Summary</label>
+          <textarea id="editBlogViewExcerpt" class="form-control" rows="2">{{blog.subtitle}}</textarea>
         </div>
         <div class="mb-3">
           <label class="form-label">Content</label>
-          <textarea id="editBlogViewContent" class="form-control" rows="8">{{{blog.content}}}</textarea>
+          <textarea id="editBlogViewContent" class="form-control" rows="8">{{blog.post}}</textarea>
         </div>
         <div class="mb-3">
           <label class="form-label">Cover Image</label>
           <div id="editBlogViewImageBox" class="border rounded d-flex align-items-center justify-content-center"
             style="height: 150px; cursor: pointer;">
-            {{#if blog.displayCoverImage}}
-              <img src="{{blog.displayCoverImage}}" style="height:100%; width:100%; object-fit:cover; border-radius:0.25rem;">
+            {{#if blog.bannerImg}}
+              <img src="{{blog.bannerImg}}" style="height:100%; width:100%; object-fit:cover; border-radius:0.25rem;">
             {{else}}
               <span id="editBlogViewImagePlus" style="font-size: 2rem; color: #6c757d;">+</span>
             {{/if}}
           </div>
           <input type="file" id="editBlogViewImageInput" name="blogImage" accept="image/*" style="display: none;">
-          <input type="hidden" id="editBlogViewCover" value="{{blog.displayCoverImage}}">
+          <input type="hidden" id="editBlogViewCover" value="{{blog.bannerImg}}">
         </div>
         <div class="mb-3">
           <label class="form-label">Tags</label>
           <input type="text" id="editBlogViewTags" class="form-control" placeholder="comma separated"
-            value="{{#each blog.tags}}{{this}}{{#unless @last}}, {{/unless}}{{/each}}">
+            value="{{blog.tags}}">
         </div>
         <div class="row">
           <div class="col-md-6 mb-3">
-            <label class="form-label">Publish Date</label>
-            <input type="date" id="editBlogViewPublishDate" class="form-control">
+            <label class="form-label">Date shown</label>
+            <input type="date" id="editBlogViewDate" class="form-control" value="{{blog.dateValue}}">
           </div>
           <div class="col-md-6 mb-3">
-            <label class="form-label">Publish Time</label>
-            <input type="time" id="editBlogViewPublishTime" class="form-control">
+            <label class="form-label">Type</label>
+            <select id="editBlogViewVisibility" class="form-select"{{#if blog.isLinkedPage}} disabled{{/if}}>
+              <option value="blog" {{#if (eq blog.visibility 'blog')}}selected{{/if}}>Blog post</option>
+              <option value="page" {{#if (eq blog.visibility 'page')}}selected{{/if}}>Page</option>
+              <option value="draft" {{#if blog.isDraft}}selected{{/if}}>Draft (not on the website)</option>
+            </select>
           </div>
         </div>
       </div>
@@ -150,7 +149,6 @@
 
 <script>
   let editBlogViewEditor;
-  let editBlogViewImageUrl = '{{blog.displayCoverImage}}' || null;
 
   ClassicEditor
     .create(document.querySelector('#editBlogViewContent'))
@@ -161,16 +159,6 @@
       console.error(error);
     });
 
-  $('#modal-edit-blog-view').on('show.bs.modal', function (event) {
-    const button = $(event.relatedTarget);
-    $('#editBlogViewPublishDate').val(button.data('publishDate') || '');
-    $('#editBlogViewPublishTime').val(button.data('publishTime') || '');
-
-    if (editBlogViewEditor) {
-      editBlogViewEditor.setData($('#editBlogViewContent').val() || '');
-    }
-  });
-
   $('#editBlogViewImageBox').on('click', function () {
     $('#editBlogViewImageInput').click();
   });
@@ -178,14 +166,6 @@
   $('#editBlogViewImageInput').on('change', function () {
     const file = this.files[0];
     if (!file) return;
-
-    if (editBlogViewImageUrl) {
-      $.ajax({
-        url: '/delete-blog-image',
-        type: 'POST',
-        data: { imageUrl: editBlogViewImageUrl }
-      });
-    }
 
     const formData = new FormData();
     formData.append('blogImage', file);
@@ -200,12 +180,14 @@
         $('#editBlogViewImageBox').html('<span style="font-size:1rem; color:#6c757d;">Uploading...</span>');
       },
       success: function (res) {
-        editBlogViewImageUrl = res.imageUrl;
         $('#editBlogViewCover').val(res.imageUrl);
         $('#editBlogViewImageBox').html('<img src="' + res.imageUrl + '" style="height:100%; width:100%; object-fit:cover; border-radius:0.25rem;">');
       },
       error: function () {
-        $('#editBlogViewImageBox').html('<span id="editBlogViewImagePlus" style="font-size: 2rem; color: #6c757d;">+</span>');
+        const cover = $('#editBlogViewCover').val();
+        $('#editBlogViewImageBox').html(cover
+          ? '<img src="' + cover + '" style="height:100%; width:100%; object-fit:cover; border-radius:0.25rem;">'
+          : '<span id="editBlogViewImagePlus" style="font-size: 2rem; color: #6c757d;">+</span>');
         alert('Failed to upload image');
       }
     });
@@ -215,13 +197,12 @@
     const id = $('#editBlogViewId').val();
     const title = $('#editBlogViewTitle').val().trim();
     const slug = $('#editBlogViewSlug').val().trim();
-    const excerpt = $('#editBlogViewExcerpt').val().trim();
-    const coverImageUrl = $('#editBlogViewCover').val().trim();
+    const subtitle = $('#editBlogViewExcerpt').val().trim();
+    const bannerImg = $('#editBlogViewCover').val().trim();
     const tags = $('#editBlogViewTags').val().trim();
-    const publishDate = $('#editBlogViewPublishDate').val();
-    const publishTime = $('#editBlogViewPublishTime').val();
-    const publishedAt = publishDate ? `${publishDate}T${publishTime || '00:00'}` : '';
-    const content = editBlogViewEditor ? editBlogViewEditor.getData() : '';
+    const date = $('#editBlogViewDate').val();
+    const visibility = $('#editBlogViewVisibility').val();
+    const post = editBlogViewEditor ? editBlogViewEditor.getData() : '';
 
     if (!title) {
       alert('Title is required');
@@ -235,7 +216,7 @@
     $.ajax({
       url: `/blogs/${id}`,
       type: 'POST',
-      data: { title, slug, excerpt, content, coverImageUrl, tags, publishedAt },
+      data: { title, slug, subtitle, post, bannerImg, tags, date, visibility },
       success: function () {
         window.location.reload();
       },

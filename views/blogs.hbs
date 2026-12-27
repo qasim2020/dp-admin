@@ -4,7 +4,7 @@
     <div class="row g-2 align-items-center">
       <div class="col">
         <div class="page-pretitle">Blogs</div>
-        <h2 class="page-title">Manage Blogs</h2>
+        <h2 class="page-title">Manage Blogs and Pages</h2>
       </div>
       <div class="col-auto ms-auto d-print-none">
         <div class="btn-list">
@@ -26,8 +26,8 @@
           <div class="col-sm-6 col-lg-4 blog-card" data-blog-id="{{this._id}}">
             <div class="card h-100">
               <div class="card-img-top d-flex align-items-center justify-content-center bg-light"
-                style="height:180px; background-image:url('{{this.displayCoverImage}}'); background-size:cover; background-position:center;">
-                {{#unless this.displayCoverImage}}
+                style="height:180px; background-image:url('{{this.bannerImg}}'); background-size:cover; background-position:center;">
+                {{#unless this.bannerImg}}
                   <span class="text-secondary">No header image</span>
                 {{/unless}}
               </div>
@@ -35,9 +35,8 @@
                 <h3 class="card-title mb-1">{{this.title}}</h3>
                 <div class="text-muted mb-2">{{this.slug}}</div>
                 <div class="d-flex flex-wrap gap-2 mb-3">
-                  {{#if this.publishedAt}}
-                    <span class="badge bg-azure-lt text-azure">Published · {{formatDate this.publishedAt}}</span>
-                  {{/if}}
+                  <span class="badge {{#if this.isDraft}}bg-yellow-lt text-yellow{{else}}bg-azure-lt text-azure{{/if}}">{{this.visibilityLabel}}</span>
+                  {{#if this.date}}<span class="text-muted small">{{this.date}}</span>{{/if}}
                 </div>
                 <div class="d-flex gap-2">
                   <a href="/blogs/{{this._id}}/view" class="btn btn-primary btn-sm w-100">View</a>
@@ -47,18 +46,21 @@
                     data-id="{{this._id}}"
                     data-title="{{this.title}}"
                     data-slug="{{this.slug}}"
-                    data-excerpt="{{this.excerpt}}"
-                    data-cover="{{this.displayCoverImage}}"
+                    data-subtitle="{{this.subtitle}}"
+                    data-cover="{{this.bannerImg}}"
                     data-tags="{{this.tags}}"
-                    data-publish-date="{{dateInput this.publishedAt}}"
-                    data-publish-time="{{timeInput this.publishedAt}}">
+                    data-date="{{this.dateValue}}"
+                    data-visibility="{{#if this.isDraft}}draft{{else}}{{this.visibility}}{{/if}}"
+                    data-linked="{{#if this.isLinkedPage}}1{{/if}}">
                     Edit
                   </button>
+                  {{#unless this.isLinkedPage}}
                   <button class="btn btn-outline-danger btn-sm w-100 delete-blog" data-id="{{this._id}}">
                     Delete
                   </button>
+                  {{/unless}}
                 </div>
-                <textarea class="d-none blog-content">{{{this.content}}}</textarea>
+                <textarea class="d-none blog-content">{{this.post}}</textarea>
               </div>
             </div>
           </div>
@@ -105,7 +107,7 @@
           <input type="text" id="newBlogSlug" class="form-control" placeholder="auto-generated from title">
         </div>
         <div class="mb-3">
-          <label class="form-label">Excerpt</label>
+          <label class="form-label">Summary</label>
           <textarea id="newBlogExcerpt" class="form-control" rows="2" placeholder="Short summary"></textarea>
         </div>
         <div class="mb-3">
@@ -127,12 +129,16 @@
         </div>
         <div class="row">
           <div class="col-md-6 mb-3">
-            <label class="form-label">Publish Date</label>
-            <input type="date" id="newBlogPublishDate" class="form-control">
+            <label class="form-label">Date shown</label>
+            <input type="date" id="newBlogDate" class="form-control">
           </div>
           <div class="col-md-6 mb-3">
-            <label class="form-label">Publish Time</label>
-            <input type="time" id="newBlogPublishTime" class="form-control">
+            <label class="form-label">Type</label>
+            <select id="newBlogVisibility" class="form-select">
+              <option value="blog">Blog post</option>
+              <option value="page">Page</option>
+              <option value="draft">Draft (not on the website)</option>
+            </select>
           </div>
         </div>
       </div>
@@ -161,9 +167,10 @@
         <div class="mb-3">
           <label class="form-label">Slug</label>
           <input type="text" id="editBlogSlug" class="form-control">
+          <small id="editBlogSlugHint" class="form-hint"></small>
         </div>
         <div class="mb-3">
-          <label class="form-label">Excerpt</label>
+          <label class="form-label">Summary</label>
           <textarea id="editBlogExcerpt" class="form-control" rows="2"></textarea>
         </div>
         <div class="mb-3">
@@ -185,12 +192,16 @@
         </div>
         <div class="row">
           <div class="col-md-6 mb-3">
-            <label class="form-label">Publish Date</label>
-            <input type="date" id="editBlogPublishDate" class="form-control">
+            <label class="form-label">Date shown</label>
+            <input type="date" id="editBlogDate" class="form-control">
           </div>
           <div class="col-md-6 mb-3">
-            <label class="form-label">Publish Time</label>
-            <input type="time" id="editBlogPublishTime" class="form-control">
+            <label class="form-label">Type</label>
+            <select id="editBlogVisibility" class="form-select">
+              <option value="blog">Blog post</option>
+              <option value="page">Page</option>
+              <option value="draft">Draft (not on the website)</option>
+            </select>
           </div>
         </div>
       </div>
@@ -206,7 +217,6 @@
   let newBlogEditor;
   let editBlogEditor;
   let newBlogImageUrl = null;
-  let editBlogImageUrl = null;
 
   ClassicEditor
     .create(document.querySelector('#newBlogContent'))
@@ -234,7 +244,7 @@
     $('#editBlogTitle').val(button.data('title'));
     $('#editBlogSlug').val(button.data('slug'));
     const row = button.closest('.blog-card');
-    $('#editBlogExcerpt').val(button.data('excerpt') || '');
+    $('#editBlogExcerpt').val(button.data('subtitle') || '');
     const cover = button.data('cover') || '';
     $('#editBlogCover').val(cover);
     if (cover) {
@@ -242,11 +252,15 @@
     } else {
       $('#editBlogImageBox').html('<span id="editBlogImagePlus" style="font-size: 2rem; color: #6c757d;">+</span>');
     }
-    editBlogImageUrl = cover || null;
     $('#editBlogTags').val(button.data('tags') || '');
 
-    $('#editBlogPublishDate').val(button.data('publishDate') || '');
-    $('#editBlogPublishTime').val(button.data('publishTime') || '');
+    $('#editBlogDate').val(button.data('date') || '');
+    const linked = Boolean(button.data('linked'));
+    $('#editBlogVisibility').val(button.data('visibility')).prop('disabled', linked);
+    $('#editBlogSlug').prop('readonly', linked);
+    $('#editBlogSlugHint').text(linked
+      ? 'The website links to this page, so its slug and type are fixed.'
+      : 'Changing this breaks existing links to the post.');
 
     if (editBlogEditor) {
       const contentValue = row.find('.blog-content').val() || '';
@@ -260,8 +274,8 @@
     $('#newBlogExcerpt').val('');
     $('#newBlogCover').val('');
     $('#newBlogTags').val('');
-    $('#newBlogPublishDate').val('');
-    $('#newBlogPublishTime').val('');
+    $('#newBlogDate').val(new Date().toLocaleDateString('sv-SE'));
+    $('#newBlogVisibility').val('blog');
     newBlogImageUrl = null;
     $('#blogImageBox').html('<span id="blogImagePlus" style="font-size: 2rem; color: #6c757d;">+</span>');
 
@@ -273,13 +287,12 @@
   $('#createBlogBtn').on('click', function () {
     const title = $('#newBlogTitle').val().trim();
     const slug = $('#newBlogSlug').val().trim();
-    const excerpt = $('#newBlogExcerpt').val().trim();
-    const coverImageUrl = $('#newBlogCover').val().trim();
+    const subtitle = $('#newBlogExcerpt').val().trim();
+    const bannerImg = $('#newBlogCover').val().trim();
     const tags = $('#newBlogTags').val().trim();
-    const publishDate = $('#newBlogPublishDate').val();
-    const publishTime = $('#newBlogPublishTime').val();
-    const publishedAt = publishDate ? `${publishDate}T${publishTime || '00:00'}` : '';
-    const content = newBlogEditor ? newBlogEditor.getData() : '';
+    const date = $('#newBlogDate').val();
+    const visibility = $('#newBlogVisibility').val();
+    const post = newBlogEditor ? newBlogEditor.getData() : '';
 
     if (!title) {
       alert('Title is required');
@@ -293,7 +306,7 @@
     $.ajax({
       url: '/blogs',
       type: 'POST',
-      data: { title, slug, excerpt, content, coverImageUrl, tags, publishedAt },
+      data: { title, slug, subtitle, post, bannerImg, tags, date, visibility },
       success: function () {
         window.location.reload();
       },
@@ -310,13 +323,12 @@
     const id = $('#editBlogId').val();
     const title = $('#editBlogTitle').val().trim();
     const slug = $('#editBlogSlug').val().trim();
-    const excerpt = $('#editBlogExcerpt').val().trim();
-    const coverImageUrl = $('#editBlogCover').val().trim();
+    const subtitle = $('#editBlogExcerpt').val().trim();
+    const bannerImg = $('#editBlogCover').val().trim();
     const tags = $('#editBlogTags').val().trim();
-    const publishDate = $('#editBlogPublishDate').val();
-    const publishTime = $('#editBlogPublishTime').val();
-    const publishedAt = publishDate ? `${publishDate}T${publishTime || '00:00'}` : '';
-    const content = editBlogEditor ? editBlogEditor.getData() : '';
+    const date = $('#editBlogDate').val();
+    const visibility = $('#editBlogVisibility').val();
+    const post = editBlogEditor ? editBlogEditor.getData() : '';
 
     if (!title) {
       alert('Title is required');
@@ -330,7 +342,7 @@
     $.ajax({
       url: `/blogs/${id}`,
       type: 'POST',
-      data: { title, slug, excerpt, content, coverImageUrl, tags, publishedAt },
+      data: { title, slug, subtitle, post, bannerImg, tags, date, visibility },
       success: function () {
         window.location.reload();
       },
@@ -419,14 +431,6 @@
     const file = this.files[0];
     if (!file) return;
 
-    if (editBlogImageUrl) {
-      $.ajax({
-        url: '/delete-blog-image',
-        type: 'POST',
-        data: { imageUrl: editBlogImageUrl }
-      });
-    }
-
     const formData = new FormData();
     formData.append('blogImage', file);
 
@@ -440,12 +444,14 @@
         $('#editBlogImageBox').html('<span style="font-size:1rem; color:#6c757d;">Uploading...</span>');
       },
       success: function (res) {
-        editBlogImageUrl = res.imageUrl;
         $('#editBlogCover').val(res.imageUrl);
         $('#editBlogImageBox').html('<img src="' + res.imageUrl + '" style="height:100%; width:100%; object-fit:cover; border-radius:0.25rem;">');
       },
       error: function () {
-        $('#editBlogImageBox').html('<span id="editBlogImagePlus" style="font-size: 2rem; color: #6c757d;">+</span>');
+        const cover = $('#editBlogCover').val();
+        $('#editBlogImageBox').html(cover
+          ? '<img src="' + cover + '" style="height:100%; width:100%; object-fit:cover; border-radius:0.25rem;">'
+          : '<span id="editBlogImagePlus" style="font-size: 2rem; color: #6c757d;">+</span>');
         alert('Failed to upload image');
       }
     });

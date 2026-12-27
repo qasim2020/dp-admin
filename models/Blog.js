@@ -13,23 +13,40 @@ const BlogSchema = new mongoose.Schema(
             unique: true,
             trim: true,
         },
-        excerpt: {
+        // The website reads these fields, so keep their names and types.
+        subtitle: {
             type: String,
             trim: true,
         },
-        content: {
+        post: {
             type: String,
         },
-        coverImageUrl: {
+        bannerImg: {
             type: String,
             trim: true,
         },
+        metaImg: {
+            type: String,
+            trim: true,
+        },
+        // Comma separated text.
         tags: {
-            type: [String],
-            default: [],
+            type: String,
+            default: '',
         },
-        publishedAt: {
-            type: Date,
+        // Shown as written, e.g. "31 Jul 2023".
+        date: {
+            type: String,
+            trim: true,
+        },
+        author: {
+            type: String,
+            trim: true,
+        },
+        visibility: {
+            type: String,
+            enum: ['blog', 'page', 'draft'],
+            default: 'blog',
         },
     },
     { timestamps: true }

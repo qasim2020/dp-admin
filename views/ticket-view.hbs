@@ -37,7 +37,7 @@
           </div>
           <div class="card-body">
             {{#if ticket.message}}
-            <p class="text-muted">{{ticket.message}}</p>
+            <p class="text-break mb-0" style="white-space: pre-line;">{{ticket.message}}</p>
             {{else}}
             <p class="text-muted">No message provided.</p>
             {{/if}}
@@ -57,7 +57,7 @@
             <div class="mb-2"><strong>Phone:</strong> {{ticket.phone}}</div>
             {{/if}}
             {{#if ticket.country}}
-            <div class="mb-2"><strong>Country:</strong> {{ticket.country}}</div>
+            <div class="mb-2"><strong>Location:</strong> {{ticket.country}}</div>
             {{/if}}
           </div>
         </div>

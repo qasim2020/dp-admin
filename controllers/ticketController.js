@@ -1,4 +1,5 @@
 const Ticket = require('../models/Ticket');
+const { toTicketView } = require('../modules/ticketFields');
 
 const renderError = (req, res, message) => {
     return res.status(404).render('error', {
@@ -12,10 +13,10 @@ const renderError = (req, res, message) => {
 
 exports.ticketsIndex = async (req, res) => {
     try {
-        const tickets = await Ticket.find().sort({ isRead: 1, createdAt: -1 }).lean();
+        const tickets = await Ticket.find().sort({ isRead: 1, _id: -1 }).lean();
 
         res.render('tickets', {
-            tickets,
+            tickets: tickets.map(toTicketView),
             activeMenu: 'tickets',
             userId: req.session.userId,
             userName: req.session.name,
@@ -49,7 +50,7 @@ exports.ticketView = async (req, res) => {
         }
 
         return res.render('ticket-view', {
-            ticket,
+            ticket: toTicketView(ticket),
             activeMenu: 'tickets',
             userId: req.session.userId,
             userName: req.session.name,

@@ -6,6 +6,7 @@ const TeamMember = require('../models/TeamMember');
 const Log = require('../models/Logs');
 const Blog = require('../models/Blog');
 const Ticket = require('../models/Ticket');
+const { toTicketView } = require('../modules/ticketFields');
 const Subscription = require('../models/Subscription');
 const jwt = require('jsonwebtoken');
 const nodemailer = require('nodemailer');
@@ -44,7 +45,7 @@ exports.getDashboard = async (req, res) => {
             Subscription.countDocuments(),
             User.countDocuments(),
             Log.find().sort({ createdAt: -1 }).limit(8).populate('user', 'name email').lean(),
-            Ticket.find().sort({ createdAt: -1 }).limit(5).lean(),
+            Ticket.find().sort({ _id: -1 }).limit(5).lean(),
             Subscription.find().sort({ createdAt: -1 }).limit(5).lean(),
         ]);
 
@@ -60,7 +61,7 @@ exports.getDashboard = async (req, res) => {
             subscriptionCount,
             userCount,
             recentLogs,
-            recentTickets,
+            recentTickets: recentTickets.map(toTicketView),
             recentSubscriptions,
             userId: req.session.userId,
             userName: req.session.name,

@@ -1,0 +1,123 @@
+<style>
+  .comment-text {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+</style>
+
+<div class="page-header d-print-none">
+  <div class="container-xl">
+    <div class="page-pretitle">Website</div>
+    <h2 class="page-title">Comments</h2>
+    <div class="text-muted mt-1">Visitors' comments appear on the website after you approve them.</div>
+  </div>
+</div>
+
+<div class="page-body">
+  <div class="container-xl">
+    {{#if hasComments}}
+    {{#each groups}}
+    <div class="card mb-3">
+      <div class="card-header">
+        <h3 class="card-title">{{this.title}} <span class="badge bg-secondary-lt ms-1">{{this.comments.length}}</span></h3>
+      </div>
+      <div class="list-group list-group-flush">
+        {{#each this.comments}}
+        <div class="list-group-item" data-comment-id="{{this.id}}">
+          <div class="row g-3">
+            <div class="col-12 col-md">
+              <div>
+                <strong class="text-break">{{this.name}}</strong>
+                {{#if this.isReply}}<span class="badge bg-azure-lt ms-1">Reply</span>{{/if}}
+              </div>
+              <div class="text-muted small text-break">
+                {{#if this.email}}<a href="mailto:{{this.email}}" class="text-reset">{{this.email}}</a> · {{/if}}{{formatTime this.date}}
+              </div>
+              {{#if this.isReply}}
+              <div class="text-muted small mt-2 ps-2 border-start text-break">
+                {{#if this.parent}}Answers {{this.parent.name}}: “{{truncate this.parent.comment 120}}”{{else}}Answers a comment that was deleted{{/if}}
+              </div>
+              {{/if}}
+              <div class="comment-text my-2">{{this.comment}}</div>
+              <div class="small text-break">
+                {{#if this.page}}
+                <span class="text-muted">{{this.page.kind}}:</span>
+                {{#if this.page.url}}<a href="{{this.page.url}}" target="_blank" rel="noopener">{{this.page.title}}</a>{{else}}{{this.page.title}}{{/if}}
+                {{else if this.slug}}
+                <span class="text-muted">Page not found:</span> {{this.slug}}
+                {{else}}
+                <span class="text-muted">No page was saved with this comment</span>
+                {{/if}}
+              </div>
+              {{#if this.hiddenReason}}
+              <div class="small text-warning mt-1">{{this.hiddenReason}}</div>
+              {{/if}}
+            </div>
+            <div class="col-12 col-md-auto">
+              <div class="btn-list">
+                {{#if this.isApproved}}
+                <button class="btn btn-sm btn-outline-secondary" onclick="setCommentState('{{this.id}}', 'hide', this)">Hide</button>
+                {{else}}
+                <button class="btn btn-sm btn-success" onclick="setCommentState('{{this.id}}', 'approve', this)">Approve</button>
+                {{/if}}
+                <button class="btn btn-sm btn-outline-danger" data-name="{{this.name}}" data-replies="{{this.replyCount}}" onclick="deleteComment('{{this.id}}', this)">Delete</button>
+              </div>
+            </div>
+          </div>
+        </div>
+        {{else}}
+        <div class="list-group-item text-muted">{{this.empty}}</div>
+        {{/each}}
+      </div>
+    </div>
+    {{/each}}
+    {{else}}
+    <div class="card">
+      <div class="empty">
+        <div class="empty-icon"><i class="ti ti-message-circle icon"></i></div>
+        <p class="empty-title">No comments yet</p>
+        <p class="empty-subtitle text-muted">New comments from the website will wait here for your approval.</p>
+      </div>
+    </div>
+    {{/if}}
+  </div>
+</div>
+
+<script>
+  async function sendCommentAction(url, options, button, doneMessage) {
+    button.disabled = true;
+    try {
+      const res = await fetch(url, options);
+      // A logged-out request is sent to the login page.
+      if (res.redirected) {
+        location.href = '/login';
+        return;
+      }
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || 'Something went wrong');
+      window.showTimedToast(doneMessage, 'success');
+      setTimeout(() => location.reload(), 500);
+    } catch (error) {
+      button.disabled = false;
+      window.showTimedToast(error.message, 'error');
+    }
+  }
+
+  function setCommentState(id, action, button) {
+    return sendCommentAction(`/comments/${id}/${action}`, { method: 'POST' }, button,
+      action === 'approve' ? 'Comment approved' : 'Comment hidden');
+  }
+
+  function deleteComment(id, button) {
+    const replyCount = Number(button.dataset.replies);
+    const replies = replyCount === 0 ? ''
+      : replyCount === 1 ? ' Its 1 reply will be deleted too.'
+      : ` Its ${replyCount} replies will be deleted too.`;
+    if (!confirm(`Delete the comment by ${button.dataset.name}?${replies} This cannot be undone.`)) return;
+    return sendCommentAction(`/comments/${id}`, {
+      method: 'DELETE',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ replyCount }),
+    }, button, 'Comment deleted');
+  }
+</script>

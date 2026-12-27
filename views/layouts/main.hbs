@@ -419,6 +419,20 @@
             </li>
 
             <li class="nav-item">
+              <a class="nav-link {{#if (eq 'comments' activeMenu)}} bg-azure-lt {{/if}}" href="/comments">
+                <span class="nav-link-icon d-lg-inline-block">
+                  <span class="ticket-icon-wrapper">
+                    <i class="ti ti-message-circle icon"></i>
+                    {{#if (gt waitingCommentsCount 0)}}
+                    <span class="ticket-alert-dot"></span>
+                    {{/if}}
+                  </span>
+                </span>
+                <span class="nav-link-title">Comments</span>
+              </a>
+            </li>
+
+            <li class="nav-item">
               <a class="nav-link {{#if (eq 'tickets' activeMenu)}} bg-azure-lt {{/if}}" href="/tickets">
                 <span class="nav-link-icon d-lg-inline-block">
                   <span class="ticket-icon-wrapper">
@@ -592,6 +606,20 @@
                     <path d="M12 6l0 13" />
                     <path d="M21 6l0 13" />
                   </svg>
+                </span>
+              </a>
+            </li>
+
+            <li class="nav-item">
+              <a class="nav-link {{#if (eq 'comments' activeMenu)}} bg-azure-lt {{/if}}" href="/comments"
+                data-bs-toggle="tooltip" data-bs-title="Comments">
+                <span class="nav-link-icon d-md-none d-lg-inline-block">
+                  <span class="ticket-icon-wrapper">
+                    <i class="ti ti-message-circle icon"></i>
+                    {{#if (gt waitingCommentsCount 0)}}
+                    <span class="ticket-alert-dot"></span>
+                    {{/if}}
+                  </span>
                 </span>
               </a>
             </li>

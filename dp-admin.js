@@ -9,6 +9,7 @@ const hbsHelpers = require('./modules/helpers');
 const Settings = require('./models/Settings');
 const Ticket = require('./models/Ticket');
 const Member = require('./models/Member');
+const Comment = require('./models/Comment');
 
 const authRoutes = require("./routes/authRoutes")
 const homeRoutes = require("./routes/homeRoutes")
@@ -23,6 +24,7 @@ const galleryRoutes = require("./routes/galleryRoutes")
 const teamRoutes = require("./routes/teamRoutes")
 const webinarRoutes = require("./routes/webinarRoutes")
 const memberRoutes = require("./routes/memberRoutes")
+const commentRoutes = require("./routes/commentRoutes")
 const giftPromotionRoutes = require("./routes/giftPromotionRoutes")
 
 dotenv.config({ path: path.join(__dirname, '.env') })
@@ -82,6 +84,13 @@ app.use(async (req, res, next) => {
         console.error('Failed to load pending members count:', error);
         res.locals.pendingMembersCount = 0;
     }
+
+    try {
+        res.locals.waitingCommentsCount = await Comment.countDocuments({ approved: { $ne: 'true' } });
+    } catch (error) {
+        console.error('Failed to load waiting comments count:', error);
+        res.locals.waitingCommentsCount = 0;
+    }
     next();
 });
 
@@ -116,6 +125,7 @@ app.use(teamRoutes);
 app.use(webinarRoutes);
 app.use(memberRoutes);
 app.use(giftPromotionRoutes);
+app.use(commentRoutes);
 
 app.listen(process.env.PORT, () => {
   console.log(`Server is running on http://localhost:${process.env.PORT}`)

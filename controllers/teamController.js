@@ -1,7 +1,7 @@
 const TeamMember = require('../models/TeamMember');
 const mongoose = require('mongoose');
 const Log = require('../models/Logs');
-const { deleteImageByPublicId, deleteImageByUrl } = require('../modules/cloudinaryService');
+const { getUniqueSlug, toHtml, toWebLink, removeUploadedImage } = require('../modules/contentFields');
 
 const cloudName = process.env.CLOUDINARY_CLOUD_NAME || process.env.CLOUDINARY_NAME || 'miscellaneous';
 
@@ -23,22 +23,37 @@ const toTeamPhotoUrl = (member) => {
     return `https://res.cloudinary.com/${cloudName}/image/upload/dedicatedparents/team-photos/${legacyImage}`;
 };
 
+// `title`, `detail` and the plain link fields are what the website shows. `name`, `bio` and
+// `socialLinks` come from older admin saves and only fill in for a field that was never set.
 const normalizeTeamMember = (member) => {
-    const socialLinks = member.socialLinks || {};
+    const oldLinks = member.socialLinks || {};
     return {
         ...member,
-        socialLinks,
-        displaySocialLinks: {
-            twitter: socialLinks.twitter || member.twitter || '',
-            linkedin: socialLinks.linkedin || member.linkedin || '',
-            facebook: socialLinks.facebook || member.facebook || '',
-        },
-        displayName: member.name || member.title || 'Unnamed',
-        displayRole: member.role || '',
-        displayEmail: member.email || member.contactEmail || member.mail || '',
-        displayBio: member.bio || member.detail || member.description || member.content || '',
+        title: member.title ?? member.name ?? '',
+        detail: toHtml(member.detail ?? member.bio),
+        twitter: member.twitter ?? oldLinks.twitter ?? '',
+        linkedin: member.linkedin ?? oldLinks.linkedin ?? '',
+        facebook: member.facebook ?? oldLinks.facebook ?? '',
         imageUrl: toTeamPhotoUrl(member),
     };
+};
+
+const LINK_LABELS = { twitter: 'Twitter', linkedin: 'LinkedIn', facebook: 'Facebook' };
+
+// Fields shared by create and update, in the form the website expects.
+const readForm = (body) => {
+    const fields = {
+        title: String(body.title || '').trim(),
+        role: String(body.role || '').trim(),
+        detail: String(body.detail || ''),
+        email: String(body.email || '').trim(),
+    };
+    if (!fields.title) return { error: 'Name is required' };
+    for (const [key, label] of Object.entries(LINK_LABELS)) {
+        fields[key] = toWebLink(body[key]);
+        if (fields[key] === null) return { error: `${label} must be a full web address` };
+    }
+    return { fields };
 };
 
 exports.getTeam = async (req, res) => {
@@ -84,17 +99,20 @@ exports.getMember = async (req, res) => {
 
 exports.createMember = async (req, res) => {
     try {
-        const { name, role, bio, imageUrl, imagePublicId, email, sortOrder, twitter, linkedin, facebook } = req.body;
+        const { fields, error } = readForm(req.body);
+        if (error) return res.status(400).json({ error });
+
         const last = await TeamMember.findOne().sort({ sortOrder: -1 }).select('sortOrder').lean();
         const nextSortOrder = typeof last?.sortOrder === 'number' ? last.sortOrder + 1 : 1;
 
         const member = await TeamMember.create({
-            name, role, bio, imageUrl, email,
-            imagePublicId: imagePublicId || '',
-            sortOrder: Number(sortOrder) || nextSortOrder,
-            socialLinks: { twitter: twitter || '', linkedin: linkedin || '', facebook: facebook || '' },
+            ...fields,
+            slug: await getUniqueSlug(TeamMember, fields.title, 'member'),
+            imageUrl: req.body.imageUrl || '',
+            imagePublicId: req.body.imagePublicId || '',
+            sortOrder: Number(req.body.sortOrder) || nextSortOrder,
         });
-        await Log.create({ user: req.session.userId, action: 'create', entityType: 'TeamMember', entityId: member._id, message: `Created team member: ${name}`, ip: req.ip });
+        await Log.create({ user: req.session.userId, action: 'create', entityType: 'TeamMember', entityId: member._id, message: `Created team member: ${member.title}`, ip: req.ip });
         res.json({ success: true, member });
     } catch (e) {
         res.status(500).json({ error: e.message });
@@ -139,23 +157,25 @@ exports.updateMember = async (req, res) => {
             return res.status(404).json({ error: 'Team member not found' });
         }
 
-        const { name, role, bio, imageUrl, imagePublicId, email, sortOrder, twitter, linkedin, facebook } = req.body;
-        const member = await TeamMember.findByIdAndUpdate(req.params.id, {
-            name, role, bio, imageUrl, email,
-            imagePublicId: imagePublicId || '',
-            sortOrder: Number(sortOrder) || 0,
-            socialLinks: { twitter: twitter || '', linkedin: linkedin || '', facebook: facebook || '' },
-        }, { new: true });
+        const { fields, error } = readForm(req.body);
+        if (error) return res.status(400).json({ error });
 
-        if (existing.imageUrl && existing.imageUrl !== imageUrl) {
-            if (existing.imagePublicId) {
-                await deleteImageByPublicId(existing.imagePublicId);
-            } else {
-                await deleteImageByUrl(existing.imageUrl);
-            }
+        fields.sortOrder = Number(req.body.sortOrder) || 0;
+        if (!existing.slug) fields.slug = await getUniqueSlug(TeamMember, fields.title, 'member');
+
+        const newImageUrl = req.body.imageUrl;
+        const photoChanged = Boolean(newImageUrl) && newImageUrl !== toTeamPhotoUrl(existing);
+        if (photoChanged) {
+            fields.imageUrl = newImageUrl;
+            fields.imagePublicId = req.body.imagePublicId || '';
         }
 
-        await Log.create({ user: req.session.userId, action: 'update', entityType: 'TeamMember', entityId: member._id, message: `Updated team member: ${name}`, ip: req.ip });
+        const member = await TeamMember.findByIdAndUpdate(req.params.id, fields, { new: true }).lean();
+        if (photoChanged) {
+            await removeUploadedImage(TeamMember, 'imageUrl', 'team', existing.imageUrl);
+        }
+
+        await Log.create({ user: req.session.userId, action: 'update', entityType: 'TeamMember', entityId: member._id, message: `Updated team member: ${fields.title}`, ip: req.ip });
         res.json({ success: true, member });
     } catch (e) {
         res.status(500).json({ error: e.message });
@@ -169,13 +189,8 @@ exports.deleteMember = async (req, res) => {
             return res.status(404).json({ error: 'Team member not found' });
         }
 
-        if (member.imagePublicId) {
-            await deleteImageByPublicId(member.imagePublicId);
-        } else if (member.imageUrl) {
-            await deleteImageByUrl(member.imageUrl);
-        }
-
         await TeamMember.findByIdAndDelete(req.params.id);
+        await removeUploadedImage(TeamMember, 'imageUrl', 'team', member.imageUrl);
         await Log.create({ user: req.session.userId, action: 'delete', entityType: 'TeamMember', entityId: req.params.id, message: `Deleted team member`, ip: req.ip });
         return res.json({ success: true });
     } catch (e) {

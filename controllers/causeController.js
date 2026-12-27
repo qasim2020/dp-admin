@@ -1,24 +1,38 @@
+const moment = require('moment');
+
 const Cause = require('../models/Cause');
 const Log = require('../models/Logs');
+const { getUniqueSlug, toPercent, removeUploadedImage } = require('../modules/contentFields');
 
-const slugify = (text) => text.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '');
+const toTagText = (tags) => (Array.isArray(tags) ? tags : String(tags || '').split(','))
+    .map((tag) => String(tag).trim())
+    .filter(Boolean)
+    .join(', ');
 
-const normalizeCause = (cause) => {
-    const title = cause.title || cause.name || 'Untitled Cause';
-    const coverImageUrl = cause.coverImageUrl || cause.bannerImg || '';
-    const excerpt = cause.excerpt || cause.subtitle || '';
-    const content = cause.content || cause.detail || '';
+// `summary`, `detail`, `raised` and `target` are what the website shows. `excerpt`, `content` and the
+// number amounts come from older admin saves and only fill in for a field that was never set.
+const normalizeCause = (cause) => ({
+    ...cause,
+    title: cause.title || cause.name || 'Untitled Cause',
+    coverImageUrl: cause.coverImageUrl || cause.bannerImg || '',
+    summary: cause.summary ?? cause.excerpt ?? cause.subtitle ?? '',
+    detail: cause.detail ?? cause.content ?? '',
+    raised: cause.raised ?? (cause.raisedAmount ? String(cause.raisedAmount) : ''),
+    target: cause.target ?? (cause.goalAmount ? String(cause.goalAmount) : ''),
+    tags: toTagText(cause.tags),
+});
 
-    return {
-        ...cause,
-        title,
-        coverImageUrl,
-        excerpt,
-        content,
-        displayTitle: title,
-        displayImage: coverImageUrl,
-    };
-};
+// Fields shared by create and update, in the form the website expects.
+const readForm = (body) => ({
+    title: String(body.title || '').trim(),
+    summary: String(body.summary || '').trim(),
+    detail: String(body.detail || ''),
+    coverImageUrl: String(body.coverImageUrl || '').trim(),
+    raised: String(body.raised ?? '').trim(),
+    target: String(body.target ?? '').trim(),
+    tags: toTagText(body.tags),
+    isFeatured: String(body.isFeatured) === 'true',
+});
 
 exports.getCauses = async (req, res) => {
     try {
@@ -57,15 +71,17 @@ exports.getCause = async (req, res) => {
 
 exports.createCause = async (req, res) => {
     try {
-        const { title, excerpt, content, coverImageUrl, goalAmount, tags, isFeatured } = req.body;
-        const slug = slugify(title) + '-' + Date.now();
+        const fields = readForm(req.body);
+        if (!fields.title) return res.status(400).json({ error: 'Title is required' });
+
         const cause = await Cause.create({
-            title, slug, excerpt, content, coverImageUrl,
-            goalAmount: Number(goalAmount) || 0,
-            tags: tags ? tags.split(',').map(t => t.trim()).filter(Boolean) : [],
-            isFeatured: isFeatured === 'true',
+            ...fields,
+            slug: await getUniqueSlug(Cause, fields.title, 'cause'),
+            percent: toPercent(fields.raised, fields.target),
+            date: moment().format('DD/MM/YYYY'),
+            author: req.session.name || 'Dedicated Parents',
         });
-        await Log.create({ user: req.session.userId, action: 'create', entityType: 'Cause', entityId: cause._id, message: `Created cause: ${title}`, ip: req.ip });
+        await Log.create({ user: req.session.userId, action: 'create', entityType: 'Cause', entityId: cause._id, message: `Created cause: ${cause.title}`, ip: req.ip });
         res.json({ success: true, cause });
     } catch (e) {
         res.status(500).json({ error: e.message });
@@ -74,15 +90,20 @@ exports.createCause = async (req, res) => {
 
 exports.updateCause = async (req, res) => {
     try {
-        const { title, excerpt, content, coverImageUrl, goalAmount, raisedAmount, tags, isFeatured } = req.body;
-        const cause = await Cause.findByIdAndUpdate(req.params.id, {
-            title, excerpt, content, coverImageUrl,
-            goalAmount: Number(goalAmount) || 0,
-            raisedAmount: Number(raisedAmount) || 0,
-            tags: tags ? tags.split(',').map(t => t.trim()).filter(Boolean) : [],
-            isFeatured: isFeatured === 'true',
-        }, { new: true });
-        await Log.create({ user: req.session.userId, action: 'update', entityType: 'Cause', entityId: cause._id, message: `Updated cause: ${title}`, ip: req.ip });
+        const fields = readForm(req.body);
+        if (!fields.title) return res.status(400).json({ error: 'Title is required' });
+
+        const existing = await Cause.findById(req.params.id).lean();
+        if (!existing) return res.status(404).json({ error: 'Cause not found' });
+
+        const previous = normalizeCause(existing);
+        if (fields.raised !== previous.raised || fields.target !== previous.target || existing.percent === undefined) {
+            fields.percent = toPercent(fields.raised, fields.target);
+        }
+
+        const cause = await Cause.findByIdAndUpdate(req.params.id, fields, { new: true }).lean();
+        await removeUploadedImage(Cause, 'coverImageUrl', 'causes', existing.coverImageUrl);
+        await Log.create({ user: req.session.userId, action: 'update', entityType: 'Cause', entityId: cause._id, message: `Updated cause: ${cause.title}`, ip: req.ip });
         res.json({ success: true, cause });
     } catch (e) {
         res.status(500).json({ error: e.message });
@@ -91,8 +112,10 @@ exports.updateCause = async (req, res) => {
 
 exports.deleteCause = async (req, res) => {
     try {
-        const cause = await Cause.findByIdAndDelete(req.params.id);
-        await Log.create({ user: req.session.userId, action: 'delete', entityType: 'Cause', entityId: req.params.id, message: `Deleted cause: ${cause?.title}`, ip: req.ip });
+        const cause = await Cause.findByIdAndDelete(req.params.id).lean();
+        if (!cause) return res.status(404).json({ error: 'Cause not found' });
+        await removeUploadedImage(Cause, 'coverImageUrl', 'causes', cause.coverImageUrl);
+        await Log.create({ user: req.session.userId, action: 'delete', entityType: 'Cause', entityId: req.params.id, message: `Deleted cause: ${cause.title}`, ip: req.ip });
         res.json({ success: true });
     } catch (e) {
         res.status(500).json({ error: e.message });

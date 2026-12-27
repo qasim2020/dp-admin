@@ -22,18 +22,20 @@
         {{#each causes}}
           <div class="col-sm-6 col-lg-4">
             <div class="card h-100 cause-card">
-              <div class="card-img-top d-flex align-items-center justify-content-center bg-light" style="height: 220px; background-image: url('{{this.displayImage}}'); background-size: cover; background-position: center;">
-                {{#unless this.displayImage}}
+              <div class="card-img-top d-flex align-items-center justify-content-center bg-light" style="height: 220px; background-image: url('{{this.coverImageUrl}}'); background-size: cover; background-position: center;">
+                {{#unless this.coverImageUrl}}
                   <span class="text-secondary">No banner image</span>
                 {{/unless}}
               </div>
               <div class="card-body">
-                <h3 class="card-title mb-1">{{this.displayTitle}}</h3>
+                <h3 class="card-title mb-1">{{this.title}}</h3>
                 <div class="text-secondary mb-2">{{this.slug}}</div>
-                <p class="text-secondary mb-3">{{truncate this.excerpt 120}}</p>
+                <p class="text-secondary mb-3">{{truncate this.summary 120}}</p>
+                {{#if this.target}}
                 <div class="d-flex flex-wrap gap-2 mb-3">
-                  <span class="badge bg-secondary-lt text-secondary">Goal: {{this.goalAmount}}</span>
+                  <span class="badge bg-secondary-lt text-secondary">Target: {{this.target}}</span>
                 </div>
+                {{/if}}
                 <div class="btn-list">
                   <a class="btn btn-sm btn-outline-primary" href="/causes/{{this._id}}">Open</a>
                   <button
@@ -41,12 +43,12 @@
                     data-bs-toggle="modal"
                     data-bs-target="#causeModal"
                     data-id="{{this._id}}"
-                    data-title="{{this.displayTitle}}"
-                    data-excerpt="{{this.excerpt}}"
-                    data-content="{{this.content}}"
-                    data-goal="{{this.goalAmount}}"
-                    data-raised="{{this.raisedAmount}}"
-                    data-cover="{{this.displayImage}}"
+                    data-title="{{this.title}}"
+                    data-summary="{{this.summary}}"
+                    data-detail="{{this.detail}}"
+                    data-target="{{this.target}}"
+                    data-raised="{{this.raised}}"
+                    data-cover="{{this.coverImageUrl}}"
                     data-tags="{{this.tags}}"
                     data-featured="{{this.isFeatured}}"
                   >Edit</button>
@@ -76,8 +78,8 @@
         <div class="mb-3"><label class="form-label">Excerpt</label><textarea id="causeExcerpt" class="form-control" rows="2"></textarea></div>
         <div class="mb-3"><label class="form-label">Content</label><textarea id="causeContent" class="form-control" rows="4"></textarea></div>
         <div class="row">
-          <div class="col-md-6 mb-3"><label class="form-label">Goal Amount</label><input id="causeGoal" type="number" class="form-control"></div>
-          <div class="col-md-6 mb-3"><label class="form-label">Raised Amount</label><input id="causeRaised" type="number" class="form-control"></div>
+          <div class="col-md-6 mb-3"><label class="form-label">Target</label><input id="causeGoal" type="text" placeholder="e.g. 5000 Families" class="form-control"></div>
+          <div class="col-md-6 mb-3"><label class="form-label">Raised so far</label><input id="causeRaised" type="text" placeholder="e.g. 2000 Families" class="form-control"></div>
         </div>
         <div class="mb-3">
           <label class="form-label">Cover Image</label>
@@ -100,7 +102,13 @@
 
 <script>
   let causeEditor;
-  let causeImageUrl = null;
+
+  function showCauseImage(url) {
+    document.getElementById('causeCoverImage').value = url;
+    document.getElementById('causeImageBox').innerHTML = url
+      ? `<img src="${url}" style="width:100%; height:100%; object-fit:cover; border-radius:.25rem;">`
+      : '<span style="font-size: 2rem; color: #6c757d;">+</span>';
+  }
 
   if (typeof ClassicEditor !== 'undefined') {
     ClassicEditor
@@ -123,11 +131,9 @@
     } else {
       document.getElementById('causeContent').value = '';
     }
-    document.getElementById('causeGoal').value = 0;
-    document.getElementById('causeRaised').value = 0;
-    document.getElementById('causeCoverImage').value = '';
-    causeImageUrl = null;
-    document.getElementById('causeImageBox').innerHTML = '<span style="font-size: 2rem; color: #6c757d;">+</span>';
+    document.getElementById('causeGoal').value = '';
+    document.getElementById('causeRaised').value = '';
+    showCauseImage('');
     document.getElementById('causeTags').value = '';
     document.getElementById('causeFeatured').checked = false;
   }
@@ -136,37 +142,30 @@
     document.getElementById('causeModalTitle').textContent = 'Edit Cause';
     document.getElementById('causeId').value = cause._id;
     document.getElementById('causeTitle').value = cause.title || '';
-    document.getElementById('causeExcerpt').value = cause.excerpt || '';
+    document.getElementById('causeExcerpt').value = cause.summary || '';
     if (causeEditor) {
-      causeEditor.setData(cause.content || '');
+      causeEditor.setData(cause.detail || '');
     } else {
-      document.getElementById('causeContent').value = cause.content || '';
+      document.getElementById('causeContent').value = cause.detail || '';
     }
-    document.getElementById('causeGoal').value = cause.goalAmount || 0;
-    document.getElementById('causeRaised').value = cause.raisedAmount || 0;
-    document.getElementById('causeCoverImage').value = cause.coverImageUrl || '';
-    causeImageUrl = cause.coverImageUrl || null;
-    if (cause.coverImageUrl) {
-      document.getElementById('causeImageBox').innerHTML = `<img src="${cause.coverImageUrl}" style="width:100%; height:100%; object-fit:cover; border-radius:.25rem;">`;
-    } else {
-      document.getElementById('causeImageBox').innerHTML = '<span style="font-size: 2rem; color: #6c757d;">+</span>';
-    }
-    document.getElementById('causeTags').value = (cause.tags || []).join(', ');
+    document.getElementById('causeGoal').value = cause.target || '';
+    document.getElementById('causeRaised').value = cause.raised || '';
+    showCauseImage(cause.coverImageUrl || '');
+    document.getElementById('causeTags').value = cause.tags || '';
     document.getElementById('causeFeatured').checked = !!cause.isFeatured;
   }
 
   document.querySelectorAll('.edit-cause-btn').forEach((button) => {
     button.addEventListener('click', () => {
-      const rawTags = (button.dataset.tags || '').replace(/^\[|\]$/g, '');
       openEditCause({
         _id: button.dataset.id,
         title: button.dataset.title,
-        excerpt: button.dataset.excerpt,
-        content: button.dataset.content,
-        goalAmount: Number(button.dataset.goal || 0),
-        raisedAmount: Number(button.dataset.raised || 0),
+        summary: button.dataset.summary,
+        detail: button.dataset.detail,
+        target: button.dataset.target,
+        raised: button.dataset.raised,
         coverImageUrl: button.dataset.cover,
-        tags: rawTags ? rawTags.split(',').map((s) => s.trim()).filter(Boolean) : [],
+        tags: button.dataset.tags,
         isFeatured: button.dataset.featured === 'true'
       });
     });
@@ -180,8 +179,7 @@
     const imageInput = document.getElementById('causeImageInput');
     const file = imageInput.files[0];
     if (!file) return;
-
-    const previousImageUrl = causeImageUrl;
+    imageInput.value = '';
 
     const formData = new FormData();
     formData.append('causeImage', file);
@@ -196,33 +194,22 @@
     const data = await response.json().catch(() => ({}));
 
     if (!response.ok || !data.imageUrl) {
-      document.getElementById('causeImageBox').innerHTML = '<span style="font-size: 2rem; color: #6c757d;">+</span>';
+      showCauseImage(document.getElementById('causeCoverImage').value);
       alert(data.error || 'Failed to upload cause image');
       return;
     }
 
-    causeImageUrl = data.imageUrl;
-    document.getElementById('causeCoverImage').value = data.imageUrl;
-    document.getElementById('causeImageBox').innerHTML = `<img src="${data.imageUrl}" style="width:100%; height:100%; object-fit:cover; border-radius:.25rem;">`;
-    imageInput.value = '';
-
-    if (previousImageUrl && previousImageUrl !== data.imageUrl) {
-      await fetch('/delete-cause-image', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ imageUrl: previousImageUrl })
-      }).catch(() => null);
-    }
+    showCauseImage(data.imageUrl);
   });
 
   async function saveCause() {
     const id = document.getElementById('causeId').value;
     const payload = {
       title: document.getElementById('causeTitle').value,
-      excerpt: document.getElementById('causeExcerpt').value,
-      content: causeEditor ? causeEditor.getData() : document.getElementById('causeContent').value,
-      goalAmount: document.getElementById('causeGoal').value,
-      raisedAmount: document.getElementById('causeRaised').value,
+      summary: document.getElementById('causeExcerpt').value,
+      detail: causeEditor ? causeEditor.getData() : document.getElementById('causeContent').value,
+      target: document.getElementById('causeGoal').value,
+      raised: document.getElementById('causeRaised').value,
       coverImageUrl: document.getElementById('causeCoverImage').value,
       tags: document.getElementById('causeTags').value,
       isFeatured: String(document.getElementById('causeFeatured').checked)

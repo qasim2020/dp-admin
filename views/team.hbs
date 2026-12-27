@@ -26,14 +26,14 @@
                 {{#if this.imageUrl}}
                   <span class="avatar avatar-xl mb-3" style="background-image: url('{{this.imageUrl}}')"></span>
                 {{else}}
-                  <span class="avatar avatar-xl mb-3">{{getFirstTwoLetters this.displayName}}</span>
+                  <span class="avatar avatar-xl mb-3">{{getFirstTwoLetters this.title}}</span>
                 {{/if}}
                 <div class="mb-2">
                   <span class="badge bg-secondary-lt text-secondary">#{{this.displayIndex}}</span>
                 </div>
-                <h3 class="card-title mb-1">{{this.displayName}}</h3>
-                <div class="text-secondary mb-2">{{this.displayRole}}</div>
-                <div class="text-secondary small mb-3">{{this.displayEmail}}</div>
+                <h3 class="card-title mb-1">{{this.title}}</h3>
+                <div class="text-secondary mb-2">{{this.role}}</div>
+                <div class="text-secondary small mb-3">{{this.email}}</div>
                 <div class="btn-list justify-content-center">
                   <a class="btn btn-sm btn-outline-primary" href="/team/{{this._id}}">View</a>
                   <button
@@ -142,22 +142,22 @@
   function openEditTeamMember(member) {
     document.getElementById('teamModalTitle').textContent = 'Edit Team Member';
     document.getElementById('teamId').value = member._id || '';
-    document.getElementById('teamName').value = member.displayName || member.name || member.title || '';
+    document.getElementById('teamName').value = member.title || '';
     document.getElementById('teamRole').value = member.role || '';
-    const bioValue = member.displayBio || member.bio || member.detail || member.description || member.content || '';
+    const bioValue = member.detail || '';
     if (teamBioEditor) {
       teamBioEditor.setData(bioValue);
     } else {
       document.getElementById('teamBio').value = bioValue;
     }
-    document.getElementById('teamImageUrl').value = member.imageUrl || member.image || '';
+    document.getElementById('teamImageUrl').value = member.imageUrl || '';
     document.getElementById('teamImagePublicId').value = member.imagePublicId || '';
-    document.getElementById('teamEmail').value = member.displayEmail || member.email || member.contactEmail || member.mail || '';
+    document.getElementById('teamEmail').value = member.email || '';
     document.getElementById('teamSortOrder').value = Number(member.sortOrder || 0);
-    document.getElementById('teamTwitter').value = (member.displaySocialLinks && member.displaySocialLinks.twitter) || (member.socialLinks && member.socialLinks.twitter) || member.twitter || '';
-    document.getElementById('teamLinkedin').value = (member.displaySocialLinks && member.displaySocialLinks.linkedin) || (member.socialLinks && member.socialLinks.linkedin) || member.linkedin || '';
-    document.getElementById('teamFacebook').value = (member.displaySocialLinks && member.displaySocialLinks.facebook) || (member.socialLinks && member.socialLinks.facebook) || member.facebook || '';
-    document.getElementById('teamImageBox').innerHTML = renderTeamImageBox(member.imageUrl || member.image || '');
+    document.getElementById('teamTwitter').value = member.twitter || '';
+    document.getElementById('teamLinkedin').value = member.linkedin || '';
+    document.getElementById('teamFacebook').value = member.facebook || '';
+    document.getElementById('teamImageBox').innerHTML = renderTeamImageBox(member.imageUrl || '');
   }
 
   function openEditTeamMemberFromButton(button) {
@@ -175,8 +175,10 @@
   });
 
   document.getElementById('teamImageInput').addEventListener('change', async () => {
-    const file = document.getElementById('teamImageInput').files[0];
+    const input = document.getElementById('teamImageInput');
+    const file = input.files[0];
     if (!file) return;
+    input.value = '';
 
     const formData = new FormData();
     formData.append('teamImage', file);
@@ -189,7 +191,7 @@
     const data = await response.json().catch(() => ({}));
 
     if (!response.ok) {
-      document.getElementById('teamImageBox').innerHTML = renderTeamImageBox('');
+      document.getElementById('teamImageBox').innerHTML = renderTeamImageBox(document.getElementById('teamImageUrl').value);
       alert(data.error || 'Failed to upload team image');
       return;
     }
@@ -202,9 +204,9 @@
   async function saveTeamMember() {
     const id = document.getElementById('teamId').value;
     const payload = {
-      name: document.getElementById('teamName').value,
+      title: document.getElementById('teamName').value,
       role: document.getElementById('teamRole').value,
-      bio: teamBioEditor ? teamBioEditor.getData() : document.getElementById('teamBio').value,
+      detail: teamBioEditor ? teamBioEditor.getData() : document.getElementById('teamBio').value,
       imageUrl: document.getElementById('teamImageUrl').value,
       imagePublicId: document.getElementById('teamImagePublicId').value,
       email: document.getElementById('teamEmail').value,

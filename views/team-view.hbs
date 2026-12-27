@@ -22,33 +22,33 @@
           {{/unless}}
         </div>
         <div class="card-body">
-          <h3 class="card-title mb-2">{{member.displayName}}</h3>
+          <h3 class="card-title mb-2">{{member.title}}</h3>
 
           <div class="list-group list-group-flush mb-4">
             <div class="list-group-item px-0 d-flex justify-content-between align-items-start">
               <span class="text-secondary">Role</span>
-              <span class="text-end fw-medium">{{#if member.displayRole}}{{member.displayRole}}{{else}}-{{/if}}</span>
+              <span class="text-end fw-medium">{{#if member.role}}{{member.role}}{{else}}-{{/if}}</span>
             </div>
             <div class="list-group-item px-0 d-flex justify-content-between align-items-start">
               <span class="text-secondary">Email</span>
-              <span class="text-end fw-medium">{{#if member.displayEmail}}{{member.displayEmail}}{{else}}-{{/if}}</span>
+              <span class="text-end fw-medium">{{#if member.email}}{{member.email}}{{else}}-{{/if}}</span>
             </div>
             <div class="list-group-item px-0 d-flex justify-content-between align-items-start">
               <span class="text-secondary">Twitter</span>
-              <span class="text-end fw-medium">{{#if member.displaySocialLinks.twitter}}{{member.displaySocialLinks.twitter}}{{else}}-{{/if}}</span>
+              <span class="text-end fw-medium">{{#if member.twitter}}{{member.twitter}}{{else}}-{{/if}}</span>
             </div>
             <div class="list-group-item px-0 d-flex justify-content-between align-items-start">
               <span class="text-secondary">LinkedIn</span>
-              <span class="text-end fw-medium">{{#if member.displaySocialLinks.linkedin}}{{member.displaySocialLinks.linkedin}}{{else}}-{{/if}}</span>
+              <span class="text-end fw-medium">{{#if member.linkedin}}{{member.linkedin}}{{else}}-{{/if}}</span>
             </div>
             <div class="list-group-item px-0 d-flex justify-content-between align-items-start">
               <span class="text-secondary">Facebook</span>
-              <span class="text-end fw-medium">{{#if member.displaySocialLinks.facebook}}{{member.displaySocialLinks.facebook}}{{else}}-{{/if}}</span>
+              <span class="text-end fw-medium">{{#if member.facebook}}{{member.facebook}}{{else}}-{{/if}}</span>
             </div>
           </div>
 
           <div class="mb-2 fw-semibold">Bio</div>
-          <div>{{{member.displayBio}}}</div>
+          <div>{{{member.detail}}}</div>
         </div>
       </div>
     </div>

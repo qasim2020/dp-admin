@@ -5,7 +5,6 @@ const GalleryItem = require('../models/GalleryItem');
 const TeamMember = require('../models/TeamMember');
 const Log = require('../models/Logs');
 const Blog = require('../models/Blog');
-const Page = require('../models/Page');
 const Ticket = require('../models/Ticket');
 const Subscription = require('../models/Subscription');
 const jwt = require('jsonwebtoken');

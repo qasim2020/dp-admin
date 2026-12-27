@@ -13,7 +13,6 @@ const Member = require('./models/Member');
 const authRoutes = require("./routes/authRoutes")
 const homeRoutes = require("./routes/homeRoutes")
 const userRoutes = require("./routes/userRoutes")
-const contentRoutes = require("./routes/contentRoutes")
 const blogRoutes = require("./routes/blogRoutes")
 const settingsRoutes = require("./routes/settingsRoutes")
 const ticketRoutes = require("./routes/ticketRoutes")
@@ -106,7 +105,6 @@ app.use("/uploads", express.static(path.join(__dirname, "uploads")));
 app.use(authRoutes);
 app.use(homeRoutes);
 app.use(userRoutes);
-app.use(contentRoutes);
 app.use(blogRoutes);
 app.use(settingsRoutes);
 app.use(ticketRoutes);

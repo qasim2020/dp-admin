@@ -40,7 +40,7 @@ const DATE_FORMAT = 'D MMM YYYY';
 const VISIBILITY_LABELS = { blog: 'Blog post', page: 'Page', draft: 'Draft' };
 
 // The website menu, homepage or footer links to these pages by address.
-const LINKED_PAGES = ['about-us', 'faqs', 'terms-and-policies', 'education', 'help-and-support', 'volunteering'];
+const LINKED_PAGES = ['about-us', 'faqs', 'terms-and-policies', 'refund-policy', 'privacy-policy', 'education', 'help-and-support', 'volunteering'];
 const isLinkedPage = (blog) => blog.visibility === 'page' && LINKED_PAGES.includes(blog.slug);
 
 const toViewModel = (blog) => {

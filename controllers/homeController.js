@@ -1,5 +1,4 @@
 const User = require('../models/User');
-const Cause = require('../models/Cause');
 const Event = require('../models/Event');
 const GalleryItem = require('../models/GalleryItem');
 const TeamMember = require('../models/TeamMember');
@@ -24,7 +23,6 @@ exports.toggleSideBar = async (req, res) => {
 exports.getDashboard = async (req, res) => {
     try {
         const [
-            causeCount,
             eventCount,
             upcomingEventCount,
             galleryCount,
@@ -36,7 +34,6 @@ exports.getDashboard = async (req, res) => {
             recentTickets,
             recentSubscriptions,
         ] = await Promise.all([
-            Cause.countDocuments(),
             Event.countDocuments(),
             Event.countDocuments({ eventDate: { $gte: new Date() } }),
             GalleryItem.countDocuments(),
@@ -52,7 +49,6 @@ exports.getDashboard = async (req, res) => {
         res.render('home', {
             title: 'Dashboard',
             activeMenu: 'dashboard',
-            causeCount,
             eventCount,
             upcomingEventCount,
             galleryCount,

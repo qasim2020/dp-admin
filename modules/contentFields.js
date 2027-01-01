@@ -26,27 +26,6 @@ const toHtml = (text) => {
         .join('');
 };
 
-// First number in a text such as "2000 Families", "10 000 kr" or "1,500".
-const firstNumber = (text) => {
-    const match = String(text ?? '').match(/\d[\d\s.,]*/);
-    if (!match) return null;
-    const digits = match[0]
-        .replace(/\s/g, '')
-        .replace(/[.,]+$/, '')
-        .replace(/[.,](?=\d{3}(?!\d))/g, '')
-        .replace(',', '.');
-    const number = Number(digits);
-    return Number.isFinite(number) ? number : null;
-};
-
-// Progress as text, e.g. "40", or empty when the two texts do not give one.
-const toPercent = (raised, target) => {
-    const done = firstNumber(raised);
-    const goal = firstNumber(target);
-    if (done === null || !goal) return '';
-    return String(Math.min(100, Math.round((done / goal) * 100)));
-};
-
 // Makes a link the website can use. Returns null when the text is not a web address.
 const toWebLink = (value) => {
     const text = String(value || '').trim();
@@ -67,4 +46,4 @@ const removeUploadedImage = async (Model, field, folder, url) => {
     }
 };
 
-module.exports = { getUniqueSlug, toSlug, toHtml, toPercent, toWebLink, removeUploadedImage };
+module.exports = { getUniqueSlug, toSlug, toHtml, toWebLink, removeUploadedImage };

@@ -14,7 +14,7 @@ const receiveImage = (req, res, next) => upload(req, res, (error) => {
     return res.status(400).json({ error: tooLarge ? `The image is larger than ${MAX_MB} MB.` : 'The image could not be read.' });
 });
 
-// Pictures inserted in the text of a blog, event, cause, team member or webinar.
+// Pictures inserted in the text of a blog, event, team member or webinar.
 router.post('/upload-editor-image', requireLogin, receiveImage, async (req, res) => {
     if (!req.file || !/^image\/(jpeg|png|gif|webp|bmp|tiff)$/.test(req.file.mimetype)) {
         return res.status(400).json({ error: 'Please choose an image file.' });

@@ -19,7 +19,6 @@ const editorRoutes = require("./routes/editorRoutes")
 const settingsRoutes = require("./routes/settingsRoutes")
 const ticketRoutes = require("./routes/ticketRoutes")
 const subscriptionRoutes = require("./routes/subscriptionRoutes")
-const causeRoutes = require("./routes/causeRoutes")
 const eventRoutes = require("./routes/eventRoutes")
 const galleryRoutes = require("./routes/galleryRoutes")
 const teamRoutes = require("./routes/teamRoutes")
@@ -121,7 +120,6 @@ app.use(editorRoutes);
 app.use(settingsRoutes);
 app.use(ticketRoutes);
 app.use(subscriptionRoutes);
-app.use(causeRoutes);
 app.use(eventRoutes);
 app.use(galleryRoutes);
 app.use(teamRoutes);

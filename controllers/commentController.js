@@ -1,7 +1,6 @@
 const mongoose = require('mongoose');
 const Comment = require('../models/Comment');
 const Blog = require('../models/Blog');
-const Cause = require('../models/Cause');
 const Event = require('../models/Event');
 const Log = require('../models/Logs');
 
@@ -16,9 +15,8 @@ const isReply = (comment) => ![NO_PARENT, ''].includes(text(comment.replyTo));
 async function findPages(slugs) {
     const website = (process.env.MEMBER_URL || 'https://dedicatedparents.org').replace(/\/$/, '');
     const bySlug = { slug: { $in: slugs } };
-    const [blogs, causes, events] = await Promise.all([
+    const [blogs, events] = await Promise.all([
         Blog.find(bySlug).select('title slug visibility').lean(),
-        Cause.find(bySlug).select('title slug').lean(),
         Event.find(bySlug).select('title slug').lean(),
     ]);
 
@@ -32,7 +30,6 @@ async function findPages(slugs) {
     });
     // Blogs last: when a slug is used twice, the one with a comment section wins.
     events.forEach((event) => add(event, 'Event', 'event'));
-    causes.forEach((cause) => add(cause, 'Cause', 'cause'));
     blogs.forEach((blog) => {
         if (blog.visibility === 'blog') add(blog, 'Blog post', 'blog');
         else if (blog.visibility === 'page') add(blog, 'Page', 'page');

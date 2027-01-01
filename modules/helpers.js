@@ -229,6 +229,7 @@ module.exports = {
     compareIds,
     inc,
     dec,
+    currentYear: () => new Date().getFullYear(),
     formatDate,
     formatTime,
     browserDate,
